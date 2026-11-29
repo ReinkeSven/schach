@@ -13,8 +13,9 @@ import italienisch from './lines/italienisch.js';
 import spanisch from './lines/spanisch.js';
 import sizilianisch from './lines/sizilianisch.js';
 import damengambit from './lines/damengambit.js';
+import drawings from './drawings.js';
 
-export default {
+const tree = {
   text: 'Die Grundstellung. Weiß zieht zuerst und hat damit einen kleinen Vorteil (das "Anzugsrecht"). Die beliebtesten ersten Züge sind 1.e4 und 1.d4: Beide besetzen das Zentrum und öffnen Linien für Dame und Läufer. Klicke unten auf einen Zug oder ziehe direkt auf dem Brett.',
   children: [
     {
@@ -111,3 +112,17 @@ export default {
     },
   ],
 };
+
+/** Attaches the hand-made drawings (data/drawings.js) to their nodes; unknown ids are an error. */
+function attachDrawings(root, map) {
+  const remaining = new Set(Object.keys(map));
+  const walk = (node, id) => {
+    if (map[id]) { node.draw = map[id]; remaining.delete(id); }
+    for (const child of node.children ?? []) walk(child, id ? `${id} ${child.san}` : child.san);
+  };
+  walk(root, '');
+  if (remaining.size > 0) throw new Error(`Markierungen für unbekannte Stellungen: ${[...remaining].join(' | ')}`);
+  return root;
+}
+
+export default attachDrawings(tree, drawings);

@@ -15,6 +15,7 @@ export default [
     id: 'zentrum',
     title: 'Prinzip 1: Das Zentrum',
     fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2',
+    draw: ['y:d4', 'y:e4', 'y:d5', 'y:e5', 'b:e4-d5', 'b:e5-d4'],
     paragraphs: [
       'Die vier Felder d4, e4, d5 und e5 sind das Zentrum. Figuren im Zentrum haben die größte Reichweite: Ein Springer auf e4 kontrolliert acht Felder, ein Springer auf h1 nur zwei. Wer das Zentrum beherrscht, kann seine Figuren schnell auf beide Flügel bringen, der Gegner dagegen muss Umwege gehen.',
       'Deshalb beginnen fast alle Eröffnungen mit einem Zentrumsbauern (1.e4 oder 1.d4) oder mit einer Figur, die das Zentrum beeinflusst (1.Sf3, 1.c4). Zentrum besetzen ist dabei nicht dasselbe wie Zentrum kontrollieren: Auch ein Läufer auf b2 oder ein Bauer auf c4 kann das Zentrum von der Seite unter Beschuss nehmen. Moderne Eröffnungen wie Sizilianisch oder die Indischen Verteidigungen leben genau von dieser Idee.',
@@ -25,6 +26,7 @@ export default [
     id: 'entwicklung',
     title: 'Prinzip 2: Entwicklung und Tempo',
     fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3',
+    draw: ['g:g8-f6', 'g:f8-c5', 'b:c4-f7'],
     paragraphs: [
       '"Entwickeln" heißt: die Figuren von ihren Startfeldern auf aktive Felder bringen. In der Eröffnung sind das vor allem Springer und Läufer. Erst Springer, dann Läufer ist eine alte, meist gute Faustregel, weil der beste Platz der Springer (f3, c3 bzw. f6, c6) früh feststeht, während der Läufer noch warten kann, bis klar ist, wo er am besten steht.',
       'Jeder Zug ist ein Tempo. Wer dieselbe Figur zweimal zieht, ohne guten Grund, verschenkt ein Tempo, und der Gegner bringt in der Zeit eine weitere Figur ins Spiel. Typische Tempoverluste: die Dame früh herausholen (sie wird von kleineren Figuren mit Tempogewinn verjagt), viele Bauernzüge am Rand (a- und h-Bauern), oder eine Figur auf ein Feld stellen, von dem sie mit einem Bauernzug vertrieben werden kann.',
@@ -35,6 +37,7 @@ export default [
     id: 'koenigssicherheit',
     title: 'Prinzip 3: Königssicherheit und Rochade',
     fen: 'r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQ1RK1 b - - 2 6',
+    draw: ['b:f2', 'b:g2', 'b:h2', 'b:f7', 'b:g7', 'b:h7'],
     paragraphs: [
       'Im Zentrum steht der König gefährlich, sobald Linien geöffnet werden. Die Rochade bringt ihn hinter eine Bauernmauer in Sicherheit und aktiviert gleichzeitig einen Turm. Rochiere in offenen Stellungen früh, in der Regel zwischen Zug 5 und 10.',
       'Nach der Rochade gilt: Die Bauern vor dem König (bei kurzer Rochade f2, g2, h2 bzw. f7, g7, h7) möglichst nicht ohne Grund ziehen. Jeder Bauernzug dort schafft Löcher, in die gegnerische Figuren eindringen können. Ein typischer Ausnahmefall ist h3 bzw. h6, um einen Läufer von g4 bzw. g5 fernzuhalten oder dem König ein Luftloch gegen Grundreihenmatt zu geben.',
@@ -45,6 +48,7 @@ export default [
     id: 'f7',
     title: 'Der Schwachpunkt f7 (und f2)',
     fen: 'r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4',
+    draw: ['r:f7-e8', 'b:c4-f7', 'y:f7'],
     paragraphs: [
       'In der Grundstellung ist f7 nur vom König gedeckt (bei Weiß entsprechend f2). Deshalb zielen viele Angriffe der ersten Züge genau dorthin, am bekanntesten das Schäfermatt: 1.e4 e5 2.Lc4 Sc6 3.Dh5 Sf6?? 4.Dxf7#. Das Diagramm zeigt die Mattstellung.',
       'Die Lehre daraus ist nicht, selbst früh die Dame zu bringen (gegen genaue Verteidigung verliert man damit Zeit), sondern f7 im Blick zu behalten. Sobald ein Läufer auf c4 und eine Dame oder ein Springer in Richtung f7 zielen, musst du prüfen, ob f7 noch ausreichend gedeckt ist. Gegen 3.Dh5 hätte zum Beispiel 3…g6 oder 3…De7 gereicht.',

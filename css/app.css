@@ -165,3 +165,34 @@ table.stats td.num, table.stats th.num { text-align: right; }
 .notice { background: var(--surface-2); border-radius: 8px; padding: 0.6rem 0.8rem; font-size: 0.92rem; }
 .spinner::after { content: " …"; animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
+
+/* Tappable squares, manoeuvres and move sequences in explanations */
+.chip {
+  display: inline; min-height: 0; padding: 0 0.3em; margin: 0 0.05em;
+  font: inherit; font-weight: 600; line-height: inherit;
+  border: 0; border-radius: 5px; cursor: pointer;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent);
+  white-space: nowrap;
+}
+.chip:hover { background: color-mix(in srgb, var(--accent) 26%, transparent); filter: none; }
+.chip.ln .play { font-size: 0.7em; margin-right: 0.25em; vertical-align: 0.1em; }
+.chip.idea { font-style: italic; }
+.preview-bar {
+  margin-top: 0.5rem; padding: 0.5rem 0.7rem; border-radius: 8px;
+  background: var(--surface); border: 2px solid var(--accent);
+}
+.preview-bar .row { justify-content: center; margin-top: 0.3rem; }
+.preview-label { text-align: center; font-size: 0.95rem; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; font-size: 0.8rem; color: var(--muted); justify-content: center; margin-top: 0.3rem; }
+.legend i { display: inline-block; width: 1.2em; height: 0.35em; border-radius: 2px; vertical-align: middle; margin-right: 0.3em; }
+
+/* Board shapes (custom marker colours) */
+.cm-chessboard .markers .marker.mk-circle-g { stroke: green; stroke-width: 3px; opacity: 0.55; }
+.cm-chessboard .markers .marker.mk-circle-r { stroke: red; stroke-width: 3px; opacity: 0.55; }
+.cm-chessboard .markers .marker.mk-circle-y { stroke: #e08a00; stroke-width: 3px; opacity: 0.7; }
+.cm-chessboard .markers .marker.mk-circle-b { stroke: #1d5fd1; stroke-width: 3px; opacity: 0.55; }
+.cm-chessboard .markers .marker.mk-flash { fill: #ffd400; opacity: 0.55; animation: flash 0.7s ease-in-out 3; }
+@keyframes flash { 50% { opacity: 0.15; } }
+[hidden] { display: none !important; }
+.board-wrap { scroll-margin-top: 7.5rem; }
+@media (min-width: 860px) { .board-wrap { scroll-margin-top: 4.5rem; } }

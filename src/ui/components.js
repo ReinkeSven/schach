@@ -4,6 +4,8 @@ import { moveLabel, toGermanSan } from '../core/notation.js';
 import { ROOT_ID } from '../core/tree.js';
 import { href } from '../core/router.js';
 import { firstSentence } from '../core/text.js';
+import { segmentsFor } from '../core/annotations.js';
+import { richParagraphs } from './richtext.js';
 
 const sideName = (c) => (c === 'w' ? 'Weiß' : 'Schwarz');
 
@@ -30,12 +32,16 @@ export function moveTitle(index, id) {
   return moveLabel(index.ply(id) - 1, index.path(id).at(-1));
 }
 
-/** Explanation card for the move that led to `id`, with opening summary and plan if present. */
-export function explanationCard(index, id, { showOpeningActions = true } = {}) {
+/**
+ * Explanation card for the move that led to `id`, with opening summary and plan if present.
+ * With `handlers` ({ shapes, line }) squares and move sequences in the text become tappable.
+ */
+export function explanationCard(index, id, { showOpeningActions = true, handlers = null } = {}) {
   const node = index.node(id);
+  const text = (t) => (handlers ? richParagraphs(t, (p) => segmentsFor(index, id, p), handlers) : paragraphs(t));
   const card = h('article', { class: 'card explain' },
     h('h2', {}, moveTitle(index, id), node.name ? h('span', { class: 'tag' }, node.name) : null),
-    paragraphs(node.text),
+    text(node.text),
   );
   if (node.stub) {
     card.append(h('p', { class: 'notice' }, 'Diese Eröffnung ist bisher nur kurz vorgestellt und wird in einer späteren Ausbaustufe ausführlich behandelt.'));
@@ -43,8 +49,8 @@ export function explanationCard(index, id, { showOpeningActions = true } = {}) {
   if (node.opening) {
     card.append(
       h('h3', { class: 'section-title' }, 'Worum geht es?'),
-      ...paragraphs(node.summary),
-      h('details', { class: 'plan' }, h('summary', {}, 'Typische Pläne im Mittelspiel'), paragraphs(node.plan)),
+      ...text(node.summary),
+      h('details', { class: 'plan' }, h('summary', {}, 'Typische Pläne im Mittelspiel'), text(node.plan)),
     );
     if (showOpeningActions) {
       card.append(h('div', { class: 'row' },
@@ -54,6 +60,16 @@ export function explanationCard(index, id, { showOpeningActions = true } = {}) {
     }
   }
   return card;
+}
+
+/** Colour legend for the board drawings. */
+export function legend() {
+  return h('div', { class: 'legend', 'aria-hidden': 'true' },
+    h('span', {}, h('i', { style: { background: 'green' } }), 'Plan/Idee'),
+    h('span', {}, h('i', { style: { background: 'red' } }), 'Drohung'),
+    h('span', {}, h('i', { style: { background: '#e08a00' } }), 'wichtiges Feld'),
+    h('span', {}, h('i', { style: { background: '#1d5fd1' } }), 'Theoriezüge'),
+  );
 }
 
 /** List of book continuations with popularity bars. */

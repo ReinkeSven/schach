@@ -63,6 +63,12 @@ test('Platzhalter-Eröffnungen sind als stub markiert und haben keine Fortsetzun
   }
 });
 
+test('handgesetzte Markierungen gibt es für die Schlüsselstellungen', () => {
+  const drawn = allIds.filter((id) => idx.node(id).draw);
+  assert.ok(drawn.length >= 50, `nur ${drawn.length}`);
+  for (const o of idx.openings()) assert.ok(idx.node(o.id).draw, `Eröffnungsknoten ohne Markierung: ${o.name}`);
+});
+
 test('Grundlagen-Kapitel sind vollständig', () => {
   assert.ok(principles.length >= 6);
   for (const ch of principles) {
@@ -70,5 +76,33 @@ test('Grundlagen-Kapitel sind vollständig', () => {
     assert.ok(ch.paragraphs.join(' ').length >= 300, `Kapitel zu kurz: ${ch.title}`);
     for (const p of ch.paragraphs) assert.ok(!p.includes('—'), `Gedankenstrich in ${ch.title}`);
     if (ch.fen) assert.match(ch.fen, /^([rnbqkpRNBQKP1-8]+\/){7}[rnbqkpRNBQKP1-8]+ [wb] /);
+    (ch.draw ?? []).forEach(parseDraw);
   }
+});
+
+import { parseDraw, tokenize, segmentsFor } from '../src/core/annotations.js';
+
+test('handgesetzte Markierungen sind gültig und passen zur Stellung', async () => {
+  const { Chess } = await import('../vendor/chess.js');
+  for (const id of allIds) {
+    const n = idx.node(id);
+    if (!n.draw) continue;
+    assert.ok(Array.isArray(n.draw) && n.draw.length > 0, `draw leer bei ${id}`);
+    const chess = new Chess(idx.fen(id));
+    const shapes = n.draw.map(parseDraw); // wirft bei Syntaxfehlern
+    const chainEnds = new Set(shapes.filter((s) => s.type === 'arrow').map((s) => s.to));
+    for (const s of shapes.filter((x) => x.type === 'arrow')) {
+      // Startfeld trägt eine Figur oder ist Ziel eines anderen Pfeils (Manöver wie Sb1-d2-f1)
+      assert.ok(chess.get(s.from) || chainEnds.has(s.from), `Pfeil ohne Figur auf dem Startfeld: ${s.from}-${s.to} bei "${id}"`);
+    }
+  }
+});
+
+test('mindestens 85 % der Zugfolgen in den Texten lassen sich auf dem Brett zeigen', () => {
+  let total = 0, resolved = 0;
+  for (const { id, t } of texts()) {
+    total += tokenize(t).filter((s) => s.type === 'moves').length;
+    resolved += segmentsFor(idx, id, t).filter((s) => s.type === 'line').length;
+  }
+  assert.ok(resolved / total >= 0.85, `nur ${resolved}/${total} aufgelöst`);
 });

@@ -5,27 +5,42 @@ import { Arrows, ARROW_TYPE } from '../../vendor/cm-chessboard/src/extensions/ar
 import { ASSETS_URL } from './config.js';
 
 const ANIMATION_MS = 220;
-const ARROW = { main: ARROW_TYPE.success, hint: ARROW_TYPE.warning, alt: ARROW_TYPE.secondary };
+const FLASH_MS = 2200;
+
+// Colours of explanation shapes: g = plan/idea, r = threat, y = focus, b = info
+const ARROW_COLOR = { g: ARROW_TYPE.success, r: ARROW_TYPE.danger, y: ARROW_TYPE.warning, b: ARROW_TYPE.info };
+const CIRCLE = {
+  g: { class: 'mk-circle-g', slice: 'markerCircle' },
+  r: { class: 'mk-circle-r', slice: 'markerCircle' },
+  y: { class: 'mk-circle-y', slice: 'markerCircle' },
+  b: { class: 'mk-circle-b', slice: 'markerCircle' },
+};
+const FLASH = { class: 'mk-flash', slice: 'markerSquare' };
+const LAST_MOVE = MARKER_TYPE.square;
+const CONTINUATION_ARROW = { main: ARROW_TYPE.info, alt: ARROW_TYPE.secondary, hint: ARROW_TYPE.warning };
 
 const toColor = (c) => (c === 'b' ? COLOR.black : COLOR.white);
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * createBoard(el, { fen, orientation: 'w'|'b', interactive })
+ * createBoard(el, { fen, orientation: 'w'|'b' })
  *
  * All board operations run through one queue. cm-chessboard completes an accepted user
  * move asynchronously (animation); changing the position or the input handler before
  * that has finished corrupts its state, so an accepted move pauses the queue briefly.
+ *
+ * Drawings come in layers that are redrawn together: continuation arrows (book moves),
+ * explanation shapes (arrows/circles) and temporary highlights.
  */
-export function createBoard(el, { fen, orientation = 'w', interactive = true } = {}) {
+export function createBoard(el, { fen, orientation = 'w' } = {}) {
   const board = new Chessboard(el, {
     position: fen,
     orientation: toColor(orientation),
     assetsUrl: ASSETS_URL,
     style: { cssClass: 'default', showCoordinates: true, animationDuration: ANIMATION_MS, pieces: { file: 'pieces/staunty.svg' } },
-    extensions: interactive ? [{ class: Markers, props: { autoMarkers: MARKER_TYPE.frame } }, { class: Arrows }] : [],
+    extensions: [{ class: Markers, props: { autoMarkers: MARKER_TYPE.frame } }, { class: Arrows }],
   });
 
+  el.__cm = board; // test hook: lets the end-to-end test inspect the board state on failure
   let queue = Promise.resolve();
   let destroyed = false;
   const run = (fn) => {
@@ -34,52 +49,91 @@ export function createBoard(el, { fen, orientation = 'w', interactive = true } =
   };
 
   let inputEnabled = false;
+
   const disableNow = () => {
     if (inputEnabled) board.disableMoveInput();
     inputEnabled = false;
+    delete el.dataset.input; // state hook for end-to-end tests
   };
 
+  const layers = { continuations: [], shapes: [], temp: [] };
+  let fenToken = 0;
+  let tempTimer = null;
+
+  function redraw() {
+    board.removeArrows();
+    Object.values(CIRCLE).forEach((t) => board.removeMarkers(t));
+    board.removeMarkers(FLASH);
+    layers.continuations.forEach(({ from, to, kind }) => board.addArrow(CONTINUATION_ARROW[kind] ?? ARROW_TYPE.secondary, from, to));
+    for (const s of [...layers.shapes, ...layers.temp]) {
+      if (s.type === 'arrow') board.addArrow(ARROW_COLOR[s.color] ?? ARROW_TYPE.success, s.from, s.to);
+      else if (s.type === 'flash') board.addMarker(FLASH, s.square);
+      else board.addMarker(CIRCLE[s.color] ?? CIRCLE.y, s.square);
+    }
+  }
+
   return {
-    /** Shows a position; returns a promise that resolves when it is displayed. */
-    setFen: (f, animated = true) => run(() => board.setPosition(f, animated)),
+    /** Shows a position; outdated requests are skipped when several are queued (fast clicking). */
+    setFen: (f, animated = true) => {
+      const token = ++fenToken;
+      return run(() => (token === fenToken ? board.setPosition(f, animated) : undefined));
+    },
     setOrientation: (c) => run(() => board.setOrientation(toColor(c))),
     orientation: () => (board.getOrientation() === COLOR.black ? 'b' : 'w'),
 
-    /** onMove(from, to) must return true (accept, piece stays) or false (piece snaps back). */
-    /** Returns a promise that resolves once input is actually enabled. */
+    /**
+     * onMove(from, to) returns true if the move is accepted. The board itself never applies
+     * the move (we return false to cm-chessboard, which resets its input cleanly); the view
+     * shows the new position with setFen, which animates the piece. This avoids races with
+     * cm-chessboard's asynchronous move completion. Resolves once input is enabled.
+     */
     enableInput(color, onMove) {
       return run(() => {
         disableNow();
         board.enableMoveInput((event) => {
           if (event.type !== INPUT_EVENT_TYPE.validateMoveInput) return true;
-          const accepted = Boolean(onMove(event.squareFrom, event.squareTo));
-          if (accepted) {
-            const pause = sleep(ANIMATION_MS + 60);
-            queue = queue.then(() => pause);
-          }
-          return accepted;
+          if (onMove(event.squareFrom, event.squareTo)) delete el.dataset.input;
+          return false;
         }, toColor(color));
         inputEnabled = true;
+        el.dataset.input = color;
       });
     },
     disableInput: () => run(disableNow),
 
     showLastMove: (move) => run(() => {
-      if (!interactive) return;
-      board.removeMarkers(MARKER_TYPE.square);
+      board.removeMarkers(LAST_MOVE);
       if (move) {
-        board.addMarker(MARKER_TYPE.square, move.from);
-        board.addMarker(MARKER_TYPE.square, move.to);
+        board.addMarker(LAST_MOVE, move.from);
+        board.addMarker(LAST_MOVE, move.to);
       }
     }),
-    showArrows: (moves) => run(() => {
-      if (!interactive) return;
-      board.removeArrows();
-      moves.forEach(({ from, to, kind }) => board.addArrow(ARROW[kind] ?? ARROW.alt, from, to));
+
+    /** Book continuations: [{ from, to, kind: 'main'|'alt'|'hint' }] */
+    setContinuations: (moves) => run(() => { layers.continuations = moves; redraw(); }),
+    /** Explanation shapes: [{ type: 'arrow', from, to, color } | { type: 'square', square, color }] */
+    setShapes: (shapes) => run(() => { layers.shapes = shapes; redraw(); }),
+
+    /** Temporarily highlights shapes, e.g. when a square in the text is tapped. */
+    flash: (shapes) => run(() => {
+      clearTimeout(tempTimer);
+      layers.temp = shapes;
+      redraw();
+      tempTimer = setTimeout(() => run(() => { layers.temp = []; redraw(); }), FLASH_MS);
     }),
-    clearArrows: () => run(() => interactive && board.removeArrows()),
+
+    clearAll: () => run(() => {
+      clearTimeout(tempTimer);
+      layers.continuations = [];
+      layers.shapes = [];
+      layers.temp = [];
+      board.removeMarkers(LAST_MOVE);
+      redraw();
+    }),
+
     destroy: () => {
       destroyed = true;
+      clearTimeout(tempTimer);
       board.destroy();
     },
   };

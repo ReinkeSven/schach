@@ -1,7 +1,10 @@
 // Training: the user plays one side of an opening, the app answers with book moves.
-import { h, setChildren, paragraphs } from '../dom.js';
+import { h, setChildren } from '../dom.js';
 import { createBoard } from '../board.js';
-import { moveTitle, sideName, moveListText } from '../components.js';
+import { createPreview, revealBoard } from '../preview.js';
+import { richParagraphs } from '../richtext.js';
+import { shapesFor, segmentsFor } from '../../core/annotations.js';
+import { moveTitle, sideName, moveListText, legend } from '../components.js';
 import { createSession, phase, submitUserMove, chooseOpponentMove, applyMove, acceptedMoves } from '../../core/trainer.js';
 import { classifyLoss, scoreToCp } from '../../core/evaluation.js';
 import { moveToUci, moveLabel } from '../../core/notation.js';
@@ -29,24 +32,41 @@ export function trainView(root, ctx, { id: openingId, color }) {
   const status = h('div', { class: 'status', 'aria-live': 'polite' });
   const hintBtn = h('button', { onclick: showHint }, '💡 Tipp');
   const info = h('div', { class: 'info-col' });
+  const previewBar = h('div', { class: 'preview-bar', hidden: true });
+  const controls = h('div', { class: 'controls' },
+    hintBtn,
+    h('button', { onclick: restart }, '↻ Neue Linie'),
+    h('a', { class: 'btn', href: href('learn', { id: openingId }) }, '📖 Nachlesen'),
+  );
+  let lastMover = null; // 'user' | 'opponent'
 
   setChildren(root, h('div', { class: 'study' },
     h('div', { class: 'board-col' },
       h('div', { class: 'board-wrap' }, boardEl),
-      h('div', { class: 'controls' },
-        hintBtn,
-        h('button', { onclick: restart }, '↻ Neue Linie'),
-        h('a', { class: 'btn', href: href('learn', { id: openingId }) }, '📖 Nachlesen'),
-      ),
+      previewBar,
+      controls,
       status,
+      legend(),
     ),
     info,
   ));
 
   const board = createBoard(boardEl, { fen: index.fen(''), orientation: color });
+  const preview = createPreview({
+    board,
+    bar: previewBar,
+    onStart: () => { clearTimeout(timer); board.disableInput(); controls.hidden = true; status.textContent = ''; },
+    onExit: () => { controls.hidden = false; advance(); },
+  });
+  const handlers = {
+    shapes: (shapes) => { revealBoard(boardEl); board.flash(shapes); },
+    line: (line) => { revealBoard(boardEl); preview.play(line); },
+  };
 
   function restart() {
+    preview.exit();
     clearTimeout(timer);
+    lastMover = null;
     session = createSession(index, { openingId, userColor: color });
     failedHere = false;
     log = [];
@@ -61,10 +81,13 @@ export function trainView(root, ctx, { id: openingId, color }) {
 
   function advance() {
     if (destroyed) return;
+    clearTimeout(timer);
     root.dataset.node = session.nodeId; // current position, used by end-to-end tests
     board.setFen(index.fen(session.nodeId));
     board.showLastMove(index.moveOf(session.nodeId));
-    board.clearArrows();
+    board.setContinuations([]);
+    // Show the drawings for the user's own move; the opponent's are available by tapping the text.
+    board.setShapes(lastMover === 'user' ? shapesFor(index, session.nodeId) : []);
     const p = phase(index, session);
     if (p === 'user') {
       status.textContent = '';
@@ -89,6 +112,7 @@ export function trainView(root, ctx, { id: openingId, color }) {
   function opponentMove() {
     const next = chooseOpponentMove(index, session, { priorityOf: progress.priorityOf(Date.now()) });
     session = applyMove(session, next);
+    lastMover = 'opponent';
     addLog(next, 'Gegner');
     advance();
   }
@@ -101,6 +125,7 @@ export function trainView(root, ctx, { id: openingId, color }) {
       progress.record(before.nodeId, !failedHere, Date.now());
       failedHere = false;
       session = result.state;
+      lastMover = 'user';
       feedback = { level: 'good', verdict: `Richtig: ${moveTitle(index, result.nodeId)}` };
       addLog(result.nodeId, 'Du');
       queueMicrotask(advance);
@@ -149,7 +174,7 @@ export function trainView(root, ctx, { id: openingId, color }) {
     if (!failedHere) progress.record(session.nodeId, false, Date.now());
     failedHere = true;
     const moves = acceptedMoves(index, session);
-    board.showArrows(moves.map((m, i) => ({ ...index.moveOf(m), kind: i === 0 ? 'hint' : 'alt' })));
+    board.setContinuations(moves.map((m, i) => ({ ...index.moveOf(m), kind: i === 0 ? 'hint' : 'alt' })));
     feedback = {
       level: 'warn',
       verdict: moves.length > 1 ? 'Tipp: Mehrere Theoriezüge sind möglich' : `Tipp: ${moveTitle(index, moves[0])}`,
@@ -178,7 +203,7 @@ export function trainView(root, ctx, { id: openingId, color }) {
         return h('div', { class: 'log-entry' },
           h('div', { class: 'who' }, who),
           h('h3', {}, moveTitle(index, nodeId), n.name ? ` · ${n.name}` : ''),
-          paragraphs(n.text),
+          richParagraphs(n.text, (p) => segmentsFor(index, nodeId, p), handlers),
         );
       })));
     }
@@ -191,7 +216,8 @@ export function trainView(root, ctx, { id: openingId, color }) {
     return h('section', { class: 'card feedback good' },
       h('div', { class: 'verdict' }, session.mistakes === 0 ? 'Linie fehlerfrei geschafft!' : `Linie geschafft (${session.mistakes} Fehler)`),
       h('p', {}, `Fortschritt in dieser Eröffnung: ${stats.seen} von ${stats.total} Stellungen gesehen, ${stats.mastered} gefestigt, ${stats.due} fällig.`),
-      h('details', { class: 'plan' }, h('summary', {}, 'Wie geht es im Mittelspiel weiter?'), paragraphs(opening.plan)),
+      h('details', { class: 'plan' }, h('summary', {}, 'Wie geht es im Mittelspiel weiter?'),
+        richParagraphs(opening.plan, (p) => segmentsFor(index, openingId, p), handlers)),
       h('div', { class: 'row' },
         h('button', { class: 'primary', onclick: restart }, '↻ Nächste Linie'),
         h('a', { class: 'btn', href: href('play', { color, fen: index.fen(session.nodeId) }) }, '♟ Gegen Stockfish weiterspielen'),
@@ -203,6 +229,7 @@ export function trainView(root, ctx, { id: openingId, color }) {
   return () => {
     destroyed = true;
     clearTimeout(timer);
+    preview.destroy();
     board.destroy();
   };
 }

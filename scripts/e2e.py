@@ -45,6 +45,7 @@ def server():
 
 
 def board_move(page, frm, to):
+    page.wait_for_selector(".board-col .board[data-input]", timeout=60000)
     page.click(f".board-col rect[data-square='{frm}']")
     page.click(f".board-col rect[data-square='{to}']")
     page.wait_for_timeout(400)  # let the move animation finish, like a human would
@@ -109,7 +110,14 @@ def run():
             expect(page.locator(".explain h2")).to_contain_text("2.Sf3")
             # off-book move on the board: 2...h5
             board_move(page, "h7", "h5")
-            expect(page.locator(".feedback .verdict")).to_contain_text("2…h5 ist nicht in der Datenbank")
+            try:
+                expect(page.locator(".feedback .verdict")).to_contain_text("2…h5 ist nicht in der Datenbank")
+            except AssertionError:
+                page.screenshot(path=SHOTS / f"FAIL-{name}.png")
+                print("FAIL in", name, page.locator(".status").text_content())
+                print(page.evaluate("() => { const b = document.querySelector('.board-col .board[data-input]')?.__cm; const all=[...document.querySelectorAll('div.board')].length; return b ? [b.state.inputWhiteEnabled, b.state.inputBlackEnabled, !!b.state.moveInputCallback, b.view.visualMoveInput.moveInputState, b.getPiece('h7'), b.getPiece('h5'), all, location.hash] : ['noboard', all]; }"))
+
+                raise
             expect(page.locator(".feedback")).to_contain_text("Stockfish aus Sicht von", timeout=60000)
             page.screenshot(path=SHOTS / f"{name}-explore-offbook.png")
             page.get_by_text("Zurück zur Theorie").click()
@@ -121,7 +129,19 @@ def run():
                 page.get_by_role("button", name="Weiter ▶").click()
             expect(page.locator(".explain h2")).to_contain_text("3.Lc4")
             expect(page.locator(".explain")).not_to_contain_text("[object")
+            page.wait_for_timeout(500)
             page.screenshot(path=SHOTS / f"{name}-learn.png", full_page=True)
+            # tappable square: highlights it on the board
+            page.locator(".explain .chip.sq", has_text="f7").first.click()
+            expect(page.locator(".board-col .mk-flash")).to_have_count(1)
+            # tappable move sequence: preview on the board, then back
+            page.locator(".explain .chip.ln").first.click()
+            expect(page.locator(".preview-bar")).to_be_visible()
+            page.wait_for_timeout(1500)
+            page.screenshot(path=SHOTS / f"{name}-preview.png")
+            page.get_by_role("button", name="✕ Zurück zur Stellung").click()
+            expect(page.locator(".preview-bar")).to_be_hidden()
+            expect(page.locator(".status")).to_have_text("Schwarz ist am Zug")
 
             # Training as White in the Italian
             page.goto(BASE + "#/training/e4%20e5%20Nf3%20Nc6%20Bc4/w")
