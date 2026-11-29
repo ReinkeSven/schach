@@ -24,3 +24,14 @@ export function formatLine(sans, startPly = 0) {
     })
     .join(' ');
 }
+
+/** "e2e4" / "e7e8q" → { from, to, promotion? } */
+export function uciToMove(uci) {
+  const move = { from: uci.slice(0, 2), to: uci.slice(2, 4) };
+  if (uci.length > 4) move.promotion = uci[4];
+  return move;
+}
+
+export function moveToUci({ from, to, promotion }) {
+  return `${from}${to}${promotion ?? ''}`;
+}

@@ -14,9 +14,9 @@ export function buildIndex(root) {
   const entries = new Map();
   const chess = new Chess();
 
-  const visit = (node, id, parent, ply) => {
+  const visit = (node, id, parent, ply, move) => {
     const kids = [];
-    entries.set(id, { node, parent, ply, fen: chess.fen(), kids });
+    entries.set(id, { node, parent, ply, fen: chess.fen(), kids, move });
     for (const child of node.children ?? []) {
       const cid = childId(id, child.san);
       let move;
@@ -30,11 +30,11 @@ export function buildIndex(root) {
       }
       if (entries.has(cid)) throw new Error(`Doppelter Zug bei: ${cid}`);
       kids.push(cid);
-      visit(child, cid, id, ply + 1);
+      visit(child, cid, id, ply + 1, { from: move.from, to: move.to, ...(move.promotion ? { promotion: move.promotion } : {}) });
       chess.undo();
     }
   };
-  visit(root, ROOT_ID, null, 0);
+  visit(root, ROOT_ID, null, 0, null);
 
   const entry = (id) => {
     const e = entries.get(id);
@@ -51,6 +51,7 @@ export function buildIndex(root) {
     fen: (id) => entry(id).fen,
     turn: (id) => entry(id).fen.split(' ')[1],
     path: (id) => (id === ROOT_ID ? [] : id.split(' ')),
+    moveOf: (id) => entry(id).move,
 
     lineTo(id) {
       const out = [];

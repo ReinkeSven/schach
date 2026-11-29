@@ -1,0 +1,188 @@
+"""End-to-end smoke test in headless Chrome (Playwright).
+
+Starts a static server, clicks through all views, plays book and non-book moves
+in training and checks for JavaScript errors. Usage: npm run e2e
+Screenshots are written to /tmp/schach-e2e/.
+"""
+import contextlib
+import functools
+import http.server
+import os
+import pathlib
+import sys
+import json
+import subprocess
+import threading
+
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SHOTS = pathlib.Path("/tmp/schach-e2e")
+SHOTS.mkdir(exist_ok=True)
+PORT = 8765
+BASE = f"http://localhost:{PORT}/"
+
+
+class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map,
+                      ".js": "text/javascript", ".wasm": "application/wasm",
+                      ".webmanifest": "application/manifest+json"}
+
+    def log_message(self, *args):
+        pass
+
+
+@contextlib.contextmanager
+def server():
+    handler = functools.partial(QuietHandler, directory=str(ROOT))
+    httpd = http.server.ThreadingHTTPServer(("localhost", PORT), handler)
+    t = threading.Thread(target=httpd.serve_forever, daemon=True)
+    t.start()
+    try:
+        yield
+    finally:
+        httpd.shutdown()
+
+
+def board_move(page, frm, to):
+    page.click(f".board-col rect[data-square='{frm}']")
+    page.click(f".board-col rect[data-square='{to}']")
+    page.wait_for_timeout(400)  # let the move animation finish, like a human would
+
+
+def tree_moves():
+    """id -> {children: [ids], move: {from,to}} from the real opening tree (via Node)."""
+    js = ("import('./src/core/tree.js').then(async ({buildIndex}) => {"
+          "const i = buildIndex((await import('./data/openings.js')).default);"
+          "const o = {}; for (const id of i.ids()) o[id] = {children: i.children(id), move: i.moveOf(id)};"
+          "console.log(JSON.stringify(o)); })")
+    out = subprocess.run(["node", "-e", js], cwd=ROOT, capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
+
+
+def play_full_line(page, opening_id, color, tree):
+    """Plays a complete training line, always choosing the first book move."""
+    from urllib.parse import quote
+    page.goto(BASE + f"#/training/{quote(opening_id)}/{color}")
+    path = opening_id.split(" ")
+    for _ in range(60):
+        page.wait_for_function("() => ['Du bist am Zug', 'Linie geschafft'].includes(document.querySelector('.status').textContent)", timeout=10000)
+        if page.locator(".status").text_content() == "Linie geschafft":
+            return
+        node = page.locator("#app").get_attribute("data-node")
+        kids = tree[node]["children"]
+        ply = len(node.split(" ")) if node else 0
+        target = " ".join(path[: ply + 1]) if ply < len(path) else kids[0]
+        m = tree[target]["move"]
+        board_move(page, m["from"], m["to"])
+        expect(page.locator(".feedback .verdict").first).to_contain_text("Richtig")
+    raise AssertionError("Linie endet nicht")
+
+
+def run():
+    tree = tree_moves()
+    errors = []
+    with server(), sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"), headless=True)
+        for name, viewport in [("desktop", {"width": 1280, "height": 900}), ("mobile", {"width": 390, "height": 844})]:
+            page = browser.new_page(viewport=viewport)
+            page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+            page.on("console", lambda m: errors.append(f"console.{m.type}: {m.text}") if m.type == "error" else None)
+
+            page.goto(BASE)
+            expect(page.locator("h1")).to_contain_text("Schacheröffnungen")
+            page.screenshot(path=SHOTS / f"{name}-home.png", full_page=True)
+
+            page.goto(BASE + "#/grundlagen")
+            expect(page.locator("h1")).to_have_text("Grundlagen auffrischen")
+            expect(page.locator(".mini-board svg").first).to_be_visible()
+            page.screenshot(path=SHOTS / f"{name}-grundlagen.png")
+
+            # Explore: click 1.e4 then 1...c5 via continuation buttons
+            page.goto(BASE + "#/entdecken")
+            page.locator(".cont", has_text="1.e4").click()
+            page.locator(".cont", has_text="Sizilianische").click()
+            expect(page.locator(".explain h2")).to_contain_text("Sizilianische Verteidigung")
+            assert "e4%20c5" in page.url, page.url
+            # move on the board: 2.Sf3
+            board_move(page, "g1", "f3")
+            expect(page.locator(".explain h2")).to_contain_text("2.Sf3")
+            # off-book move on the board: 2...h5
+            board_move(page, "h7", "h5")
+            expect(page.locator(".feedback .verdict")).to_contain_text("2…h5 ist nicht in der Datenbank")
+            expect(page.locator(".feedback")).to_contain_text("Stockfish aus Sicht von", timeout=60000)
+            page.screenshot(path=SHOTS / f"{name}-explore-offbook.png")
+            page.get_by_text("Zurück zur Theorie").click()
+
+            # Learn mode: step through the Italian main line
+            page.goto(BASE + "#/lernen/e4%20e5%20Nf3%20Nc6%20Bc4")
+            expect(page.locator(".crumb")).to_contain_text("Lernmodus: Italienische Partie")
+            for _ in range(5):
+                page.get_by_role("button", name="Weiter ▶").click()
+            expect(page.locator(".explain h2")).to_contain_text("3.Lc4")
+            expect(page.locator(".explain")).not_to_contain_text("[object")
+            page.screenshot(path=SHOTS / f"{name}-learn.png", full_page=True)
+
+            # Training as White in the Italian
+            page.goto(BASE + "#/training/e4%20e5%20Nf3%20Nc6%20Bc4/w")
+            expect(page.locator(".status")).to_have_text("Du bist am Zug")
+            board_move(page, "e2", "e4")
+            expect(page.locator(".feedback .verdict")).to_contain_text("Richtig: 1.e4")
+            expect(page.locator(".status")).to_have_text("Du bist am Zug", timeout=5000)
+            # wrong move: 2.Bc4 is book but not this path? 2.Lc4 not in tree -> not-book
+            board_move(page, "f1", "c4")
+            expect(page.locator(".feedback .verdict")).to_contain_text("2.Lc4 ist nicht die Theorie")
+            expect(page.locator(".feedback")).not_to_contain_text("bewertet deinen Zug", timeout=60000)
+            page.screenshot(path=SHOTS / f"{name}-train-mistake.png", full_page=True)
+            page.get_by_role("button", name="💡 Tipp").click()
+            expect(page.locator(".feedback .verdict")).to_contain_text("Tipp: 2.Sf3")
+            board_move(page, "g1", "f3")
+            expect(page.locator(".feedback .verdict")).to_contain_text("Richtig: 2.Sf3")
+            expect(page.locator(".status")).to_have_text("Du bist am Zug", timeout=5000)
+            board_move(page, "f1", "c4")
+            expect(page.locator(".feedback .verdict")).to_contain_text("Richtig: 3.Lc4")
+            page.screenshot(path=SHOTS / f"{name}-train-ok.png", full_page=True)
+
+            # Complete lines as both colours, incl. end-of-line card
+            play_full_line(page, "d4 d5 c4", "w", tree)
+            expect(page.locator(".feedback.good").last).to_contain_text("Linie fehlerfrei geschafft")
+            page.wait_for_timeout(600)
+            page.screenshot(path=SHOTS / f"{name}-train-end.png", full_page=True)
+            play_full_line(page, "e4 c5", "b", tree)
+            expect(page.get_by_role("button", name="↻ Nächste Linie")).to_be_visible()
+
+            # Other-opening detection: train Spanish, play 3.Lc4
+            page.goto(BASE + "#/training/e4%20e5%20Nf3%20Nc6%20Bb5/w")
+            board_move(page, "e2", "e4")
+            expect(page.locator(".status")).to_have_text("Du bist am Zug", timeout=5000)
+            board_move(page, "g1", "f3")
+            expect(page.locator(".status")).to_have_text("Du bist am Zug", timeout=5000)
+            board_move(page, "f1", "c4")
+            expect(page.locator(".feedback .verdict")).to_contain_text("auch Theorie")
+
+            # Play against the engine
+            page.goto(BASE + "#/spielen/w/" + "rnbqkbnr%2Fpppppppp%2F8%2F8%2F8%2F8%2FPPPPPPPP%2FRNBQKBNR%20w%20KQkq%20-%200%201")
+            board_move(page, "d2", "d4")
+            expect(page.locator(".status")).to_have_text("Du bist am Zug", timeout=60000)
+            expect(page.locator(".card", has_text="Partieverlauf")).to_contain_text("1.d4")
+            page.screenshot(path=SHOTS / f"{name}-play.png")
+
+            # Progress page reflects training
+            page.goto(BASE + "#/statistik")
+            expect(page.locator("table.stats")).to_contain_text("Italienische Partie")
+            page.screenshot(path=SHOTS / f"{name}-stats.png", full_page=True)
+
+            page.goto(BASE + "#/training")
+            expect(page.locator(".opening-card").first).to_be_visible()
+            page.screenshot(path=SHOTS / f"{name}-train-setup.png", full_page=True)
+            page.close()
+        browser.close()
+
+    if errors:
+        print("\n".join(errors))
+        sys.exit(1)
+    print("E2E ok, screenshots in", SHOTS)
+
+
+if __name__ == "__main__":
+    run()

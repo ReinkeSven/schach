@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Eröffnungstrainer</title>
+  <meta name="description" content="Schacheröffnungen interaktiv lernen: Erklärungen zu jedem Zug, Training mit Wiederholungssystem und Stockfish-Bewertung.">
+  <meta name="theme-color" content="#2f5d50">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="vendor/cm-chessboard/assets/chessboard.css">
+  <link rel="stylesheet" href="vendor/cm-chessboard/assets/extensions/markers/markers.css">
+  <link rel="stylesheet" href="vendor/cm-chessboard/assets/extensions/arrows/arrows.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/">♞ Eröffnungstrainer</a>
+    <nav class="nav" aria-label="Hauptnavigation">
+      <a href="#/grundlagen" data-route="principles">Grundlagen</a>
+      <a href="#/entdecken" data-route="explore">Entdecken</a>
+      <a href="#/training" data-route="trainSetup">Training</a>
+      <a href="#/statistik" data-route="stats">Fortschritt</a>
+    </nav>
+  </header>
+  <main id="app" tabindex="-1">
+    <noscript>Diese App benötigt JavaScript.</noscript>
+  </main>
+  <script type="module" src="src/ui/main.js"></script>
+</body>
+</html>

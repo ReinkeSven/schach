@@ -83,3 +83,8 @@ test('buildIndex wirft bei illegalem Zug mit Pfadangabe', () => {
   const bad = { text: 'x', children: [{ san: 'e4', w: 1, text: 'x', children: [{ san: 'e4', w: 1, text: 'x' }] }] };
   assert.throws(() => buildIndex(bad), /e4 e4/);
 });
+
+test('moveOf liefert Start- und Zielfeld des Zuges, der zur Stellung führt', () => {
+  assert.deepEqual(idx.moveOf('e4 e5 Nf3'), { from: 'g1', to: 'f3' });
+  assert.equal(idx.moveOf(ROOT_ID), null);
+});

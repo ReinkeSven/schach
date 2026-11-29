@@ -33,3 +33,12 @@ test('formatLine schreibt eine Zugfolge in deutscher Notation', () => {
   assert.equal(formatLine(['Nc6', 'Bc4'], 3), '2…Sc6 3.Lc4');
   assert.equal(formatLine([]), '');
 });
+
+import { uciToMove, moveToUci } from '../src/core/notation.js';
+
+test('uciToMove und moveToUci', () => {
+  assert.deepEqual(uciToMove('e2e4'), { from: 'e2', to: 'e4' });
+  assert.deepEqual(uciToMove('e7e8q'), { from: 'e7', to: 'e8', promotion: 'q' });
+  assert.equal(moveToUci({ from: 'g1', to: 'f3' }), 'g1f3');
+  assert.equal(moveToUci({ from: 'a7', to: 'a8', promotion: 'n' }), 'a7a8n');
+});
