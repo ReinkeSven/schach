@@ -1,0 +1,22 @@
+{
+  "name": "schach",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Eröffnungstrainer: Schacheröffnungen interaktiv lernen, mit Erklärungen, Training und Stockfish.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.js\"",
+    "vendor": "node scripts/vendor.mjs",
+    "check:lines": "node scripts/check-lines.mjs",
+    "e2e": "python3 scripts/e2e.py",
+    "serve": "python3 -m http.server 8080"
+  },
+  "devDependencies": {
+    "chess.js": "1.4.0",
+    "cm-chessboard": "8.15.8",
+    "stockfish": "17.1.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
