@@ -39,16 +39,18 @@ function chapterSection(ch, instances) {
   return el;
 }
 
-export function principlesView(root) {
+export function principlesView(root, ctx, params = {}) {
   const instances = [];
   setChildren(root,
     h('h1', {}, 'Grundlagen auffrischen'),
-    h('p', { class: 'muted' }, 'Sieben kurze Kapitel, bevor es an konkrete Eröffnungen geht. Hervorgehobene Felder und Züge kannst du antippen, sie erscheinen dann auf dem Brett.'),
+    h('p', { class: 'muted' }, 'Neun kurze Kapitel, bevor es an konkrete Eröffnungen geht. Hervorgehobene Felder und Züge kannst du antippen, sie erscheinen dann auf dem Brett.'),
     chapters.map((ch) => chapterSection(ch, instances)),
     h('div', { class: 'row' },
-      h('a', { class: 'btn primary', href: href('explore') }, '🧭 Weiter zum Eröffnungsbaum'),
+      h('a', { class: 'btn primary', href: href('path') }, '🪜 Weiter zum Lernpfad'),
+      h('a', { class: 'btn', href: href('explore') }, '🧭 Eröffnungsbaum'),
       h('a', { class: 'btn', href: href('trainSetup') }, '🎯 Training'),
     ),
   );
+  if (params.chapter) queueMicrotask(() => document.getElementById(params.chapter)?.scrollIntoView({ block: 'start' }));
   return () => instances.forEach(({ board, preview }) => { preview.destroy(); board.destroy(); });
 }

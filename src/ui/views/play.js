@@ -102,9 +102,9 @@ export function playView(root, ctx, { fen, color }) {
     }
   }
 
-  function onUserMove(from, to) {
+  function onUserMove(from, to, promotion = 'q') {
     try {
-      game.move({ from, to, promotion: 'q' });
+      game.move({ from, to, promotion });
     } catch {
       return false;
     }

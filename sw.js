@@ -1,6 +1,6 @@
 // Service worker: offline support via stale-while-revalidate for all same-origin files.
 // Bump VERSION when releasing so old caches are dropped.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = `schach-${VERSION}`;
 const PRECACHE = ['./', 'index.html', 'css/app.css', 'manifest.webmanifest', 'icons/icon.svg'];
 

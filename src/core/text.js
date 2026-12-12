@@ -15,3 +15,15 @@ export function firstSentence(text) {
   }
   return text;
 }
+
+/** The first n sentences of a text (same sentence rules as firstSentence). */
+export function firstSentences(text, n) {
+  let rest = text;
+  const out = [];
+  while (out.length < n && rest.length > 0) {
+    const s = firstSentence(rest);
+    out.push(s.trim());
+    rest = rest.slice(s.length).trimStart();
+  }
+  return out.join(' ');
+}

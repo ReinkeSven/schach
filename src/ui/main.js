@@ -14,6 +14,12 @@ import { trainSetupView } from './views/train-setup.js';
 import { trainView } from './views/train.js';
 import { playView } from './views/play.js';
 import { statsView } from './views/stats.js';
+import { pathView } from './views/path.js';
+import { lessonView } from './views/lesson.js';
+import { sandboxView } from './views/sandbox.js';
+import traps from '../../data/traps.js';
+import quiz from '../../data/quiz.js';
+import threats from '../../data/generated/threats.js';
 
 function safeLocalStorage() {
   try {
@@ -33,6 +39,7 @@ const ctx = {
   progress: createProgressStore(safeLocalStorage()),
   engine: createEngineClient(() => new Worker(ENGINE_URL)),
   chessFrom: (fen) => new Chess(fen),
+  data: { traps, quiz, threats },
   userPositions(openingId, color) {
     const key = `${openingId}|${color}`;
     if (!positionsCache.has(key)) positionsCache.set(key, userPositions(index, openingId, color));
@@ -49,6 +56,9 @@ const VIEWS = {
   train: trainView,
   play: playView,
   stats: statsView,
+  path: pathView,
+  lesson: lessonView,
+  sandbox: sandboxView,
 };
 
 const app = document.getElementById('app');
@@ -61,7 +71,7 @@ function route() {
   cleanup = VIEWS[name](app, ctx, params) ?? (() => {});
   document.querySelectorAll('.nav a').forEach((a) => {
     const r = a.dataset.route;
-    a.classList.toggle('active', r === name || (r === 'trainSetup' && name === 'train') || (r === 'explore' && name === 'learn'));
+    a.classList.toggle('active', r === name || (r === 'trainSetup' && name === 'train') || (r === 'explore' && name === 'learn') || (r === 'path' && name === 'lesson'));
   });
 }
 

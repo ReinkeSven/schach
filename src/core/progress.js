@@ -2,6 +2,7 @@
 // Storage is injected (localStorage in the browser, memoryStorage in tests) and every
 // access is guarded: browser storage can be unavailable or throw.
 import { newCard, review, priority, isDue } from './srs.js';
+import { updateStreak } from './gamify.js';
 
 const KEY = 'schach.v1';
 const MASTERED_DAYS = 7;
@@ -20,12 +21,12 @@ function load(storage) {
     const raw = storage.getItem(KEY);
     const parsed = raw ? JSON.parse(raw) : null;
     if (parsed && typeof parsed === 'object') {
-      return { cards: parsed.cards ?? {}, settings: parsed.settings ?? {} };
+      return { cards: parsed.cards ?? {}, settings: parsed.settings ?? {}, path: parsed.path ?? {}, meta: parsed.meta ?? {} };
     }
   } catch {
     /* corrupt or unavailable storage: start fresh */
   }
-  return { cards: {}, settings: {} };
+  return { cards: {}, settings: {}, path: {}, meta: {} };
 }
 
 export function createProgressStore(storage) {
@@ -69,8 +70,23 @@ export function createProgressStore(storage) {
       save();
     },
 
+    /** Learning path results per unit ('openingId|color'): { [stage]: { best, done, runs } } */
+    pathResults: (unit) => ({ ...(state.path[unit] ?? {}) }),
+
+    recordLesson(unit, stage, { score, passed, xp }, day) {
+      const units = (state.path[unit] ??= {});
+      const prev = units[stage] ?? { best: 0, done: false, runs: 0 };
+      units[stage] = { best: Math.max(prev.best, score), done: prev.done || passed, runs: prev.runs + 1 };
+      state.meta = { ...updateStreak(state.meta, day), xp: (state.meta.xp ?? 0) + xp };
+      save();
+    },
+
+    meta: () => ({ xp: 0, ...state.meta }),
+
     reset() {
       state.cards = {};
+      state.path = {};
+      state.meta = {};
       save();
     },
   };

@@ -12,6 +12,7 @@ export function createEngineClient(createWorker) {
   let lineHandler = null;
   let queue = Promise.resolve();
   let currentSkill = MAX_SKILL;
+  let currentMultiPv = 1;
 
   const send = (cmd) => worker.postMessage(cmd);
 
@@ -44,17 +45,26 @@ export function createEngineClient(createWorker) {
     }
   }
 
-  /** Runs one search; resolves with the last principal-variation info and the best move. */
-  function search(position, goCommand) {
+  function setMultiPv(n) {
+    if (n !== currentMultiPv) {
+      send(`setoption name MultiPV value ${n}`);
+      currentMultiPv = n;
+    }
+  }
+
+  /** Runs one search; resolves with the last info per variation (lines[0] = best) and the best move. */
+  function search(position, goCommand, multipv = 1) {
+    setMultiPv(multipv);
     return new Promise((resolve) => {
-      let last = null;
+      const lines = new Map();
       lineHandler = (line) => {
         const info = parseInfo(line);
-        if (info && info.multipv === 1) last = info;
+        if (info) lines.set(info.multipv, info);
         const best = parseBestMove(line);
         if (best !== undefined) {
           lineHandler = null;
-          resolve({ info: last, bestmove: best });
+          const sorted = [...lines.keys()].sort((a, b) => a - b).map((k) => lines.get(k));
+          resolve({ info: lines.get(1) ?? null, lines: sorted, bestmove: best });
         }
       };
       send(position);
@@ -78,6 +88,15 @@ export function createEngineClient(createWorker) {
         setSkill(MAX_SKILL);
         const { info, bestmove } = await search(`position fen ${fen}`, `go depth ${depth}`);
         return { score: info?.score ?? { cp: 0 }, bestmove, pv: info?.pv ?? [], depth: info?.depth ?? 0 };
+      });
+    },
+
+    /** Several best lines [{ score, pv, depth }] (scores from side to move). */
+    analyseLines(fen, { depth = 14, multipv = 3 } = {}) {
+      return enqueue(async () => {
+        setSkill(MAX_SKILL);
+        const { lines } = await search(`position fen ${fen}`, `go depth ${depth}`, multipv);
+        return lines.map((l) => ({ score: l.score, pv: l.pv, depth: l.depth }));
       });
     },
 

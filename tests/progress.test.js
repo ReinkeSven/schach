@@ -82,3 +82,28 @@ test('Storage, das Fehler wirft, blockiert die App nicht', () => {
   p.record('a', true, NOW);
   assert.equal(p.card('a').correct, 1);
 });
+
+test('Lernpfad: Lektionsergebnis speichert Bestwert und bleibt bestanden', () => {
+  const storage = memoryStorage();
+  const p = createProgressStore(storage);
+  p.recordLesson('e4 c5|b', 'idee', { score: 0.8, passed: true, xp: 50 }, '2026-12-12');
+  p.recordLesson('e4 c5|b', 'idee', { score: 0.4, passed: false, xp: 20 }, '2026-12-13');
+  const r = createProgressStore(storage).pathResults('e4 c5|b');
+  assert.deepEqual(r.idee, { best: 0.8, done: true, runs: 2 });
+  assert.deepEqual(p.pathResults('unbekannt'), {});
+});
+
+test('XP und Tagesserie werden über Lektionen fortgeschrieben', () => {
+  const p = createProgressStore(memoryStorage());
+  p.recordLesson('x|w', 'idee', { score: 1, passed: true, xp: 50 }, '2026-12-12');
+  p.recordLesson('x|w', 'haupt', { score: 1, passed: true, xp: 30 }, '2026-12-13');
+  assert.deepEqual(p.meta(), { xp: 80, lastDay: '2026-12-13', streak: 2, best: 2 });
+});
+
+test('reset löscht auch Lernpfad und XP', () => {
+  const p = createProgressStore(memoryStorage());
+  p.recordLesson('x|w', 'idee', { score: 1, passed: true, xp: 50 }, '2026-12-12');
+  p.reset();
+  assert.deepEqual(p.pathResults('x|w'), {});
+  assert.equal(p.meta().xp, 0);
+});

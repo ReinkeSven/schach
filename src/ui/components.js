@@ -6,6 +6,21 @@ import { href } from '../core/router.js';
 import { firstSentence } from '../core/text.js';
 import { segmentsFor } from '../core/annotations.js';
 import { richParagraphs } from './richtext.js';
+import { principlesFor } from '../core/principle-links.js';
+
+const PRINCIPLE_LABEL = {
+  zentrum: 'Zentrum', entwicklung: 'Entwicklung', koenigssicherheit: 'Königssicherheit', f7: 'Schwachpunkt f7',
+  werte: 'Material', bauernstruktur: 'Bauernstruktur', taktik: 'Taktik',
+};
+
+/** Small links "Prinzip: …" to the Grundlagen chapters a text touches, or null. */
+export function principleChips(text, { newTab = false } = {}) {
+  const ids = principlesFor(text ?? '');
+  if (!ids.length) return null;
+  const target = newTab ? { target: '_blank', rel: 'noopener' } : {};
+  return h('div', { class: 'principle-chips' }, h('span', { class: 'muted small' }, 'Prinzip:'),
+    ids.map((id) => h('a', { href: href('principles', { chapter: id }), ...target }, PRINCIPLE_LABEL[id])));
+}
 
 const sideName = (c) => (c === 'w' ? 'Weiß' : 'Schwarz');
 
@@ -42,6 +57,7 @@ export function explanationCard(index, id, { showOpeningActions = true, handlers
   const card = h('article', { class: 'card explain' },
     h('h2', {}, moveTitle(index, id), node.name ? h('span', { class: 'tag' }, node.name) : null),
     text(node.text),
+    principleChips(node.text),
   );
   if (node.stub) {
     card.append(h('p', { class: 'notice' }, 'Diese Eröffnung ist bisher nur kurz vorgestellt und wird in einer späteren Ausbaustufe ausführlich behandelt.'));

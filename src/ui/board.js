@@ -1,7 +1,8 @@
 // Thin wrapper around cm-chessboard with the features the views need.
-import { Chessboard, COLOR, INPUT_EVENT_TYPE } from '../../vendor/cm-chessboard/src/Chessboard.js';
+import { Chessboard, COLOR, INPUT_EVENT_TYPE, POINTER_EVENTS } from '../../vendor/cm-chessboard/src/Chessboard.js';
 import { Markers, MARKER_TYPE } from '../../vendor/cm-chessboard/src/extensions/markers/Markers.js';
 import { Arrows, ARROW_TYPE } from '../../vendor/cm-chessboard/src/extensions/arrows/Arrows.js';
+import { PromotionDialog, PROMOTION_DIALOG_RESULT_TYPE } from '../../vendor/cm-chessboard/src/extensions/promotion-dialog/PromotionDialog.js';
 import { ASSETS_URL } from './config.js';
 
 const ANIMATION_MS = 220;
@@ -16,6 +17,7 @@ const CIRCLE = {
   b: { class: 'mk-circle-b', slice: 'markerCircle' },
 };
 const FLASH = { class: 'mk-flash', slice: 'markerSquare' };
+const SELECTED = { class: 'mk-selected', slice: 'markerSquare' };
 const LAST_MOVE = MARKER_TYPE.square;
 const CONTINUATION_ARROW = { main: ARROW_TYPE.info, alt: ARROW_TYPE.secondary, hint: ARROW_TYPE.warning };
 
@@ -37,7 +39,7 @@ export function createBoard(el, { fen, orientation = 'w' } = {}) {
     orientation: toColor(orientation),
     assetsUrl: ASSETS_URL,
     style: { cssClass: 'default', showCoordinates: true, animationDuration: ANIMATION_MS, pieces: { file: 'pieces/staunty.svg' } },
-    extensions: [{ class: Markers, props: { autoMarkers: MARKER_TYPE.frame } }, { class: Arrows }],
+    extensions: [{ class: Markers, props: { autoMarkers: MARKER_TYPE.frame } }, { class: Arrows }, { class: PromotionDialog, props: { language: 'de' } }],
   });
 
   el.__cm = board; // test hook: lets the end-to-end test inspect the board state on failure
@@ -82,7 +84,8 @@ export function createBoard(el, { fen, orientation = 'w' } = {}) {
     orientation: () => (board.getOrientation() === COLOR.black ? 'b' : 'w'),
 
     /**
-     * onMove(from, to) returns true if the move is accepted. The board itself never applies
+     * onMove(from, to, promotion?) returns true if the move is accepted. For pawn moves to the
+     * last rank a promotion dialog asks for the piece first (promotion = 'q'|'r'|'b'|'n'). The board itself never applies
      * the move (we return false to cm-chessboard, which resets its input cleanly); the view
      * shows the new position with setFen, which animates the piece. This avoids races with
      * cm-chessboard's asynchronous move completion. Resolves once input is enabled.
@@ -92,7 +95,14 @@ export function createBoard(el, { fen, orientation = 'w' } = {}) {
         disableNow();
         board.enableMoveInput((event) => {
           if (event.type !== INPUT_EVENT_TYPE.validateMoveInput) return true;
-          if (onMove(event.squareFrom, event.squareTo)) delete el.dataset.input;
+          const { squareFrom: from, squareTo: to, piece } = event;
+          if (piece?.charAt(1) === 'p' && (to[1] === '8' || to[1] === '1') && Math.abs(from.charCodeAt(0) - to.charCodeAt(0)) <= 1) {
+            board.showPromotionDialog(to, toColor(piece.charAt(0)), (r) => {
+              if (r.type === PROMOTION_DIALOG_RESULT_TYPE.pieceSelected && onMove(from, to, r.piece.charAt(1))) delete el.dataset.input;
+            });
+            return false;
+          }
+          if (onMove(from, to)) delete el.dataset.input;
           return false;
         }, toColor(color));
         inputEnabled = true;
@@ -100,6 +110,23 @@ export function createBoard(el, { fen, orientation = 'w' } = {}) {
       });
     },
     disableInput: () => run(disableNow),
+
+    /** Tap-to-select squares (used to draw an arrow): onSquare(square) for every tap. */
+    enableSquareSelect: (onSquare) => run(() => {
+      disableNow();
+      if (board.isSquareSelectEnabled()) board.disableSquareSelect(POINTER_EVENTS.pointerdown);
+      board.enableSquareSelect(POINTER_EVENTS.pointerdown, (e) => { if (e.square) onSquare(e.square); });
+      el.dataset.select = '1';
+    }),
+    disableSquareSelect: () => run(() => {
+      if (board.isSquareSelectEnabled()) board.disableSquareSelect(POINTER_EVENTS.pointerdown);
+      delete el.dataset.select;
+    }),
+    /** Marks one selected square (or none). */
+    select: (square) => run(() => {
+      board.removeMarkers(SELECTED);
+      if (square) board.addMarker(SELECTED, square);
+    }),
 
     showLastMove: (move) => run(() => {
       board.removeMarkers(LAST_MOVE);
@@ -128,6 +155,7 @@ export function createBoard(el, { fen, orientation = 'w' } = {}) {
       layers.shapes = [];
       layers.temp = [];
       board.removeMarkers(LAST_MOVE);
+      board.removeMarkers(SELECTED);
       redraw();
     }),
 

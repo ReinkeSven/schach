@@ -36,3 +36,14 @@ test('href baut Links, die parseRoute wieder versteht', () => {
   assert.deepEqual(parseRoute(href('play', { color: 'b', fen: 'x y' })).params, { color: 'b', fen: 'x y' });
   assert.equal(href('home'), '#/');
 });
+
+test('Lernpfad, Lektion, Sandbox und Grundlagen-Kapitel', () => {
+  assert.deepEqual(parseRoute('#/pfad'), { name: 'path', params: {} });
+  assert.deepEqual(parseRoute(href('lesson', { id: 'e4 c5', color: 'b', stage: 'haupt' })),
+    { name: 'lesson', params: { id: 'e4 c5', color: 'b', stage: 'haupt' } });
+  assert.equal(parseRoute('#/lektion/e4%20c5/b/quatsch').name, 'home');
+  assert.deepEqual(parseRoute('#/sandbox'), { name: 'sandbox', params: {} });
+  assert.deepEqual(parseRoute(href('sandbox', { fen: 'a/b c' })), { name: 'sandbox', params: { fen: 'a/b c' } });
+  assert.deepEqual(parseRoute(href('sandbox', { id: 'e4 e5' })), { name: 'sandbox', params: { id: 'e4 e5' } });
+  assert.deepEqual(parseRoute(href('principles', { chapter: 'zentrum' })), { name: 'principles', params: { chapter: 'zentrum' } });
+});

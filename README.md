@@ -6,7 +6,12 @@ Läuft komplett im Browser als PWA auf GitHub Pages, ohne Server und ohne Accoun
 
 ## Funktionen
 
-- **Grundlagen**: sieben kurze Kapitel zum Auffrischen (Notation, Zentrum, Entwicklung, Rochade, f7, Materialwerte, wie man Eröffnungen lernt)
+- **Lernpfad**: jede Eröffnung als Weiß und als Schwarz in vier Stufen, die sich nacheinander freischalten: Idee und Plan (lesen plus Quiz), Hauptvariante (Idee lesen, Zug finden), Varianten und Fallen, Prüfung ohne Tipps. Kurze Lektionen, XP und Tagesserie
+- **Übungstypen**: Idee → Zug (die Erklärung ist gegeben, der Zug geschwärzt), Theoriezug finden plus „Warum?“ (Multiple Choice), „Was droht?“ (Figur und Zielfeld antippen, vorberechnet mit Stockfish per Nullzug), „Bestrafe den Fehler“ (14 klassische Fallen, jede Zeile mit Stockfish geprüft), Plan-Fragen. In allen Übungen lassen sich Züge mit ↶ zurücknehmen; für die Wiederholungsplanung zählt nur der erste Versuch. Andere Züge, die laut Stockfish gleich gut sind, werden bei den Fallen akzeptiert
+- **Sandbox**: freies Analysebrett für beide Seiten mit Vor/Zurück, Stockfish live mit drei Varianten und Bewertungsbalken, „Was droht?“, Theorie-Erklärungen solange man im Buch bleibt, FEN laden/kopieren, Übergang zum Spiel gegen Stockfish
+- **Zurücknehmen und Rückblick im Training**: ↶ nimmt den eigenen Zug samt Gegnerantwort zurück, ◀ ▶ (oder Pfeiltasten) blättern durch die gespielten Stellungen, „Ab hier neu spielen“ setzt an einer früheren Stellung an
+- **Prinzip-Verweise**: jede Erklärung verlinkt auf die Grundlagen-Kapitel, die sie berührt (Zentrum, Entwicklung, Königssicherheit, f7, Material, Bauernstruktur, Taktik)
+- **Grundlagen**: neun kurze Kapitel zum Auffrischen (Notation, Zentrum, Entwicklung, Rochade, f7, Materialwerte, Bauernstrukturen, taktische Motive, wie man Eröffnungen lernt)
 - **Entdecken**: der Eröffnungsbaum ab Zug 1, mit Erklärung zu jedem Zug, Fortsetzungen samt Häufigkeit und Pfeilen auf dem Brett. Züge außerhalb der Datenbank werden von Stockfish eingeordnet
 - **Lernen**: Hauptvariante einer Eröffnung Zug für Zug mit Zusammenfassung und Mittelspielplänen
 - **Training**: Eröffnung und Farbe wählen, der Gegner wählt gewichtet nach Häufigkeit und bevorzugt Varianten, die fällig sind (Spaced Repetition, vereinfachtes SM-2). Tipp-Funktion, Engine-Bewertung bei Fehlern
@@ -23,9 +28,14 @@ index.html, css/, icons/, manifest.webmanifest, sw.js   App-Shell und PWA
 data/openings.js            Eröffnungsbaum (Wurzel), data/lines/*.js je Eröffnung
 data/principles.js          Grundlagen-Kapitel
 data/drawings.js            handgesetzte Pfeile/Markierungen je Stellung
+data/traps.js, data/quiz.js Fallen und Plan-Fragen für den Lernpfad
+data/generated/threats.js   vorberechnete Drohungen (scripts/gen-threats.mjs)
 src/core/                   reine Logik ohne DOM, vollständig unit-getestet
   tree.js                   Index über den Baum (IDs = Zugfolge, FEN, Validierung)
-  trainer.js                Trainingslogik (Pfad, Buchzüge, gewichtete Gegnerwahl)
+  trainer.js                Trainingslogik (Pfad, Buchzüge, gewichtete Gegnerwahl, Zurücknehmen)
+  exercises.js, lesson.js   Übungsgeneratoren, Lektionen, Stufen und Freischaltung
+  threats.js, sandbox.js    Nullzug-Drohungen, Zugverlauf mit Cursor und Buchstatus
+  gamify.js, principle-links.js   Tagesserie, Verweise auf Grundlagen-Kapitel
   srs.js, progress.js       Spaced Repetition und Speicherung
   engine-client.js          UCI-Client für Stockfish im Web Worker
   evaluation.js             UCI-Parsing, Bewertungstexte
@@ -45,6 +55,8 @@ npm run serve          # lokal unter http://localhost:8080
 npm run e2e            # End-to-End-Test in Headless Chrome (Python + Playwright)
 npm run check:lines    # alle Buchzüge mit Stockfish prüfen (Bericht)
 npm run report:annotations   # Zugfolgen im Text, die sich nicht aufs Brett bringen lassen
+npm run check:traps    # jede Fallen-Lösung mit Stockfish gegen die besten Züge prüfen
+npm run gen:threats    # Drohungen neu berechnen (nach Änderungen am Eröffnungsbaum)
 npm install && npm run vendor   # Bibliotheken aktualisieren
 ```
 

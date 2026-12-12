@@ -98,3 +98,32 @@ test('weightedPick', () => {
   assert.equal(weightedPick(['a', 'b'], [1, 3], () => 0.3), 'b');
   assert.equal(weightedPick(['a', 'b'], [0, 0], () => 0.7), 'b');
 });
+
+test('undoUserMove nimmt eigenen Zug und Gegnerantwort zurück', async () => {
+  const { undoUserMove, canUndo } = await import('../src/core/trainer.js');
+  let s = createSession(idx, { openingId: IT, userColor: 'w' });
+  assert.equal(canUndo(idx, s), false);
+  s = applyMove(applyMove(s, 'e4'), 'e4 e5');
+  assert.equal(canUndo(idx, s), true);
+  const u = undoUserMove(idx, s);
+  assert.equal(u.nodeId, ROOT_ID);
+  assert.deepEqual(u.history, []);
+});
+
+test('undoUserMove direkt nach eigenem Zug (Gegner noch nicht gezogen)', async () => {
+  const { undoUserMove } = await import('../src/core/trainer.js');
+  const s = applyMove(applyMove(applyMove(createSession(idx, { openingId: IT, userColor: 'w' }), 'e4'), 'e4 e5'), 'e4 e5 Nf3');
+  assert.equal(undoUserMove(idx, s).nodeId, 'e4 e5');
+});
+
+test('undoUserMove als Schwarz: erster Gegnerzug bleibt stehen, Fehlerzahl bleibt', async () => {
+  const { undoUserMove, canUndo } = await import('../src/core/trainer.js');
+  let s = createSession(idx, { openingId: IT, userColor: 'b' });
+  s = applyMove(s, 'e4');
+  assert.equal(canUndo(idx, s), false);
+  s = { ...applyMove(applyMove(s, 'e4 e5'), 'e4 e5 Nf3'), mistakes: 2 };
+  const u = undoUserMove(idx, s);
+  assert.equal(u.nodeId, 'e4');
+  assert.deepEqual(u.history, ['e4']);
+  assert.equal(u.mistakes, 2);
+});

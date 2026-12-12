@@ -30,6 +30,7 @@ export function exploreView(root, ctx, { id: startId = ROOT_ID, focusId = null }
     nextBtn,
     btn('⇅', 'Brett drehen', () => board.setOrientation(board.orientation() === 'w' ? 'b' : 'w')),
     btn('➶', 'Theoriepfeile ein/aus', () => { showArrows = !showArrows; ctx.progress.setSetting('arrows', showArrows); render(); }),
+    h('a', { class: 'btn icon-btn', title: 'In der Sandbox ausprobieren', 'aria-label': 'In der Sandbox ausprobieren', href: '#', onclick: (e) => { e.preventDefault(); location.hash = offBook ? href('sandbox', { fen: offBook.fen }) : href('sandbox', { id }); } }, '🧪'),
   );
 
   setChildren(root, h('div', { class: 'study' },
@@ -165,6 +166,7 @@ export function exploreView(root, ctx, { id: startId = ROOT_ID, focusId = null }
       h('div', { class: 'row' },
         h('button', { onclick: leaveOffBook }, '↩ Zurück zur Theorie'),
         h('a', { class: 'btn', href: href('play', { color: userColor, fen: after }) }, '♟ Ab hier gegen Stockfish spielen'),
+        h('a', { class: 'btn', href: href('sandbox', { fen: after }) }, '🧪 In der Sandbox analysieren'),
       ),
     );
   }

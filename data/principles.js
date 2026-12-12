@@ -65,12 +65,37 @@ export default [
     ],
   },
   {
+    id: 'bauernstruktur',
+    title: 'Bauernstrukturen: der Bauplan des Mittelspiels',
+    fen: 'rnbqk2r/pp2bppp/2p2n2/3p2B1/3P4/2NBP3/PP3PPP/R2QK1NR b KQkq - 1 7',
+    draw: ['g:b2-b4', 'g:b4-b5', 'y:c6', 'b:e6-e4'],
+    paragraphs: [
+      'Figuren können jederzeit umgestellt werden, Bauern nicht: Sie ziehen nur vorwärts. Deshalb legt die Bauernstruktur, die am Ende der Eröffnung entsteht, fest, wo gespielt wird. Die Regel lautet: Man greift dort an, wohin die eigenen Bauern zeigen, und dort, wo man mehr Raum hat.',
+      'Wichtige Begriffe: Ein isolierter Bauer (Isolani) hat keine Nachbarn auf den Linien daneben und kann nur von Figuren gedeckt werden. Ein Doppelbauer steht mit einem eigenen Bauern auf derselben Linie. Ein rückständiger Bauer kann nicht mehr von Bauern gedeckt werden, weil seine Nachbarn schon vorgerückt sind. Eine halboffene Linie ist eine Linie ohne eigenen, aber mit gegnerischem Bauern: ideal für die eigenen Türme.',
+      'Das Diagramm zeigt die Struktur der Abtauschvariante im Damengambit. Weiß hat am Damenflügel zwei Bauern gegen drei und greift gerade dort an: b2-b4-b5 tauscht auf c6 und hinterlässt Schwarz einen schwachen Bauern auf c6 oder d5 (der Minoritätsangriff). Schwarz plant dagegen Figurenspiel am Königsflügel oder den Hebel …c5.',
+      'Bauernstrukturen sind kein Nachteil an sich, sondern ein Tausch: Der Isolani gibt aktives Figurenspiel, wird im Endspiel aber schwach. Der Doppelbauer nach Lxc6 in der Spanischen Abtauschvariante bringt Schwarz das Läuferpaar. Frage dich deshalb immer: Was bekomme ich für meine Schwäche, und wie nutze ich die des Gegners?',
+    ],
+  },
+  {
+    id: 'taktik',
+    title: 'Taktische Motive in der Eröffnung',
+    fen: 'r2qkbnr/ppp2ppp/2np4/4p2b/2B1P3/2N2N1P/PPPP1PP1/R1BQK2R w KQkq - 1 6',
+    draw: ['r:h5-d1', 'g:f3-e5', 'y:f7'],
+    paragraphs: [
+      'Die meisten Eröffnungsfallen beruhen auf einer Handvoll Motive. Die Fesselung: Eine Figur kann nicht ziehen, weil dahinter eine wertvollere steht. Ist dahinter der König, ist die Fesselung absolut, ist es die Dame, ist sie nur relativ, und die gefesselte Figur darf ziehen, wenn sich das lohnt.',
+      'Genau das zeigt das Diagramm (Légal-Falle): Der Springer f3 scheint an die Dame gefesselt. Doch 6.Sxe5! opfert die Dame, denn nach 6…Lxd1?? folgt 7.Lxf7+ Ke7 8.Sd5# matt. Dieselbe Idee steckt in der Elefantenfalle im Damengambit.',
+      'Die Gabel: Eine Figur greift zwei Ziele gleichzeitig an, am häufigsten der Springer (Sc7+ gegen König und Turm) oder die Dame (…Dd4 gegen Springer e5 und Bauer e4). Der Doppelangriff allgemein ist das häufigste Motiv überhaupt. Der Abzug: Eine Figur zieht weg und öffnet dabei die Linie einer anderen, oft mit Schach.',
+      'Prüfe vor jedem Zug zwei Fragen: Was greift der letzte gegnerische Zug an (Drohung)? Und welche meiner Figuren sind ungedeckt oder nur scheinbar gedeckt? Die Übungen "Was droht?" und "Bestrafe den Fehler" im Lernpfad trainieren genau diese beiden Fragen.',
+    ],
+  },
+  {
     id: 'lernen',
     title: 'Wie man Eröffnungen sinnvoll lernt',
     paragraphs: [
       'Züge auswendig zu lernen ohne zu verstehen, warum, funktioniert schlecht: Spätestens wenn der Gegner abweicht, weiß man nicht weiter. Diese App erklärt deshalb bei jedem Zug die Idee dahinter. Lies die Erklärungen auch dann, wenn du den Zug richtig hattest.',
       'Achte auf die Bauernstruktur, die am Ende einer Eröffnung entsteht. Sie bestimmt die Pläne im Mittelspiel: welche Seite am Damenflügel oder am Königsflügel angreift, welche Felder schwach sind, welche Figuren gut oder schlecht stehen. Die Zusammenfassung jeder Eröffnung beschreibt deshalb auch den typischen Mittelspielplan.',
-      'Empfohlene Reihenfolge: Erst im Modus "Lernen" die Hauptvariante durchgehen, dann im Modus "Entdecken" die Abzweigungen ansehen, dann trainieren. Im Training wählt der Gegner bevorzugt Varianten, die du noch nicht sicher kannst. Kehre an den folgenden Tagen zurück, wenn Stellungen wieder fällig sind: Kurze, verteilte Wiederholung bringt viel mehr als eine lange Sitzung.',
+      'Empfohlene Reihenfolge: der Lernpfad. Jede Eröffnung hat dort vier Stufen: Idee und Plan, Hauptvariante, Varianten und Fallen, Prüfung. Danach festigt das Training die Varianten, der Gegner wählt bevorzugt, was du noch nicht sicher kannst. In der Sandbox probierst du eigene Ideen aus und siehst sofort, was Stockfish dazu sagt.',
+      'Fehler sind dabei erwünscht: Nimm einen falschen Zug zurück, lies die Begründung und spiele den richtigen. Für die Wiederholungsplanung zählt nur der erste Versuch, damit schwierige Stellungen öfter wiederkommen. Kehre an den folgenden Tagen zurück: Kurze, verteilte Wiederholung bringt viel mehr als eine lange Sitzung.',
     ],
   },
 ];

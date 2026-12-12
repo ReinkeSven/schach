@@ -96,3 +96,23 @@ export function userPositions(index, openingId, color) {
   );
   return [...approach, ...subtreeDecisions(index, openingId, color)];
 }
+
+/** The last position before `nodeId` in which the user was to move, or null. */
+function previousUserPosition(index, state) {
+  if (state.nodeId === ROOT_ID) return null;
+  let cur = index.parent(state.nodeId);
+  while (cur !== null && index.turn(cur) !== state.userColor) cur = index.parent(cur);
+  return cur;
+}
+
+export const canUndo = (index, state) => previousUserPosition(index, state) !== null;
+
+/**
+ * Takes back the user's last move (and the opponent's reply, if any). Mistakes stay
+ * counted: taking back is for learning, it does not undo the record of the first attempt.
+ */
+export function undoUserMove(index, state) {
+  const target = previousUserPosition(index, state);
+  if (target === null) return state;
+  return { ...state, nodeId: target, history: index.path(target) };
+}

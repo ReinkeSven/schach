@@ -90,3 +90,19 @@ test('Worker wird erst bei der ersten Anfrage erzeugt', async () => {
   await engine.analyse('fen', { depth: 1 });
   assert.equal(created, 1);
 });
+
+test('analyseLines liefert mehrere Varianten und setzt MultiPV danach zurück', async () => {
+  const w = fakeWorker([[
+    'info depth 12 multipv 1 score cp 40 pv e2e4 e7e5',
+    'info depth 12 multipv 2 score cp 30 pv d2d4',
+    'info depth 12 multipv 3 score mate 3 pv g1f3',
+    'bestmove e2e4',
+  ], ['info depth 5 score cp 1 pv a2a3', 'bestmove a2a3']]);
+  const engine = createEngineClient(() => w);
+  const r = await engine.analyseLines('f', { depth: 12, multipv: 3 });
+  assert.deepEqual(r.map((l) => l.pv[0]), ['e2e4', 'd2d4', 'g1f3']);
+  assert.deepEqual(r[2].score, { mate: 3 });
+  assert.ok(w.sent.includes('setoption name MultiPV value 3'));
+  await engine.analyse('g', { depth: 5 });
+  assert.ok(w.sent.includes('setoption name MultiPV value 1'));
+});

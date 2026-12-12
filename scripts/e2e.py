@@ -61,6 +61,58 @@ def tree_moves():
     return json.loads(out.stdout)
 
 
+def exercise_solutions():
+    out = subprocess.run(["node", "scripts/exercise-solutions.mjs"], cwd=ROOT, capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
+
+
+def square(page, sq):
+    page.click(f".board-col rect[data-square='{sq}']")
+
+
+def play_lesson(page, route, solutions, wrong_first=False):
+    """Solves a whole lesson; optionally plays a wrong move first and takes it back."""
+    page.goto(BASE + route)
+    page.get_by_role("button", name="Los geht’s ▶").click()
+    count = 0
+    while True:
+        page.wait_for_timeout(300)
+        key = page.locator("#app").get_attribute("data-exercise")
+        if key == "summary":
+            return count
+        sol = solutions[key]
+        kind = key.split(":")[0]
+        if wrong_first and kind in ("why", "idea", "trap"):
+            for frm, to in [("a2", "a3"), ("h2", "h3"), ("a7", "a6"), ("h7", "h6"), ("b2", "b3"), ("g7", "g6")]:
+                if {"from": frm, "to": to} in sol.get("moves", []):
+                    continue
+                page.wait_for_selector(".board-col .board[data-input]", timeout=20000)
+                square(page, frm); square(page, to)
+                page.wait_for_timeout(400)
+                if page.locator(".feedback-inline.bad").count():
+                    break
+            page.get_by_role("button", name="↶ Zurück").click()
+            expect(page.locator(".feedback-inline")).to_contain_text("Zurückgenommen")
+        if "moves" in sol:
+            for m in sol["moves"]:
+                page.wait_for_selector(".board-col .board[data-input]", timeout=20000)
+                square(page, m["from"]); square(page, m["to"])
+                if m.get("promotion"):
+                    page.click(f".board-col rect.promotion-dialog-button[data-piece='{m['promotion']}']")
+                page.wait_for_timeout(900)
+            while kind == "why" and not page.locator(".solution").count():
+                page.locator(".choice:not([disabled])").first.click()
+                page.wait_for_timeout(200)
+        elif "squares" in sol:
+            page.wait_for_selector(".board-col .board[data-select]", timeout=20000)
+            square(page, sol["squares"][0]); square(page, sol["squares"][1])
+        else:
+            page.locator(".choice", has_text=sol["choice"][:40]).click()
+        expect(page.locator(".solution")).to_be_visible(timeout=60000)
+        count += 1
+        page.get_by_role("button", name="Weiter ▶").click()
+
+
 def play_full_line(page, opening_id, color, tree):
     """Plays a complete training line, always choosing the first book move."""
     from urllib.parse import quote
@@ -82,6 +134,7 @@ def play_full_line(page, opening_id, color, tree):
 
 def run():
     tree = tree_moves()
+    solutions = exercise_solutions()
     errors = []
     with server(), sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"), headless=True)
@@ -179,6 +232,48 @@ def run():
             expect(page.locator(".status")).to_have_text("Du bist am Zug", timeout=5000)
             board_move(page, "f1", "c4")
             expect(page.locator(".feedback .verdict")).to_contain_text("auch Theorie")
+
+            # Training: take back and browse earlier positions
+            page.goto(BASE + "#/training/e4%20e5%20Nf3%20Nc6%20Bc4/w")
+            board_move(page, "e2", "e4")
+            expect(page.locator(".status")).to_have_text("Du bist am Zug", timeout=5000)
+            assert page.locator("#app").get_attribute("data-node") == "e4 e5"
+            page.get_by_role("button", name="↶ Zurück").click()
+            expect(page.locator(".feedback .verdict")).to_contain_text("Zug zurückgenommen")
+            assert page.locator("#app").get_attribute("data-node") == ""
+            board_move(page, "e2", "e4")
+            expect(page.locator(".status")).to_have_text("Du bist am Zug", timeout=5000)
+            page.get_by_role("button", name="Stellung davor ansehen").click()
+            expect(page.locator(".feedback.info .verdict")).to_contain_text("Rückblick: 1.e4")
+            page.get_by_role("button", name="▶▶ Zurück zur Partie").click()
+            expect(page.locator(".status")).to_have_text("Du bist am Zug")
+
+            # Learning path: lessons of every exercise type, incl. wrong moves, takebacks, promotion
+            page.goto(BASE + "#/pfad")
+            expect(page.locator("h1")).to_have_text("Lernpfad")
+            page.screenshot(path=SHOTS / f"{name}-path.png", full_page=True)
+            assert play_lesson(page, "#/lektion/d4%20d5%20c4/b/varianten", solutions, wrong_first=(name == "desktop")) > 0
+            expect(page.locator(".card .verdict")).to_contain_text("%")
+            page.screenshot(path=SHOTS / f"{name}-lesson-summary.png", full_page=True)
+            assert play_lesson(page, "#/lektion/e4%20e5%20Nf3%20Nc6%20Bc4/w/idee", solutions) >= 3
+            expect(page.locator(".card .verdict")).to_contain_text("Bestanden")
+            page.goto(BASE + "#/pfad")
+            expect(page.locator(".stage.done")).to_have_count(1)
+
+            # Sandbox: both sides move, take back, engine lines, threat
+            page.goto(BASE + "#/sandbox")
+            board_move(page, "e2", "e4")
+            board_move(page, "e7", "e5")
+            expect(page.locator(".info-col")).to_contain_text("Offene Spiele")
+            page.get_by_role("button", name="Zug zurück").click()
+            expect(page.locator(".moves button.future")).to_have_count(1)
+            page.wait_for_selector(".board-col .board[data-input='b']")
+            board_move(page, "c7", "c5")
+            expect(page.locator(".info-col")).to_contain_text("Sizilianische Verteidigung")
+            expect(page.locator(".pv-list li")).to_have_count(3, timeout=60000)
+            page.get_by_role("button", name="⚠ Was droht?").click()
+            expect(page.locator(".info-col")).to_contain_text("droht", timeout=60000)
+            page.screenshot(path=SHOTS / f"{name}-sandbox.png", full_page=True)
 
             # Play against the engine
             page.goto(BASE + "#/spielen/w/" + "rnbqkbnr%2Fpppppppp%2F8%2F8%2F8%2F8%2FPPPPPPPP%2FRNBQKBNR%20w%20KQkq%20-%200%201")
