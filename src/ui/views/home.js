@@ -17,6 +17,7 @@ export function homeView(root, ctx) {
         : h('p', { class: 'muted' }, 'Länger nicht gespielt? Fang mit den Grundlagen an (etwa zehn Minuten) und dann mit dem Lernpfad: kurze Lektionen mit Übungen, Schritt für Schritt.'),
       h('div', { class: 'row' },
         h('a', { class: 'btn primary', href: href('path') }, '🪜 Lernpfad'),
+        h('a', { class: 'btn', href: href('game') }, '💬 Partie mit Kommentar'),
         h('a', { class: 'btn', href: href('principles') }, '📚 Grundlagen auffrischen'),
         h('a', { class: 'btn', href: href('trainSetup') }, '🎯 Training'),
         h('a', { class: 'btn', href: href('sandbox') }, '🧪 Sandbox'),

@@ -47,3 +47,8 @@ test('Lernpfad, Lektion, Sandbox und Grundlagen-Kapitel', () => {
   assert.deepEqual(parseRoute(href('sandbox', { id: 'e4 e5' })), { name: 'sandbox', params: { id: 'e4 e5' } });
   assert.deepEqual(parseRoute(href('principles', { chapter: 'zentrum' })), { name: 'principles', params: { chapter: 'zentrum' } });
 });
+
+test('Partie mit Kommentar', () => {
+  assert.deepEqual(parseRoute('#/partie'), { name: 'game', params: {} });
+  assert.deepEqual(parseRoute(href('game', { id: 'e4 c5', color: 'b' })), { name: 'game', params: { id: 'e4 c5', color: 'b' } });
+});

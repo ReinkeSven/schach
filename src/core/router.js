@@ -12,6 +12,9 @@ export function parseRoute(hash) {
     case undefined: case '': return HOME;
     case 'grundlagen': return { name: 'principles', params: rest[0] ? { chapter: decode(rest[0]) } : {} };
     case 'pfad': return { name: 'path', params: {} };
+    case 'partie':
+      if (rest.length === 2 && ['w', 'b'].includes(rest[1])) return { name: 'game', params: { id: decode(rest[0]), color: rest[1] } };
+      return { name: 'game', params: {} };
     case 'lektion':
       if (rest.length === 3 && ['w', 'b'].includes(rest[1]) && STAGE_IDS.includes(rest[2])) {
         return { name: 'lesson', params: { id: decode(rest[0]), color: rest[1], stage: rest[2] } };
@@ -40,6 +43,7 @@ export function href(name, params = {}) {
   switch (name) {
     case 'principles': return params.chapter ? `#/grundlagen/${enc(params.chapter)}` : '#/grundlagen';
     case 'path': return '#/pfad';
+    case 'game': return params.color ? `#/partie/${enc(params.id ?? '')}/${params.color}` : '#/partie';
     case 'lesson': return `#/lektion/${enc(params.id)}/${params.color}/${params.stage}`;
     case 'sandbox':
       if (params.fen) return `#/sandbox/f/${enc(params.fen)}`;

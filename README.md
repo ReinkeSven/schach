@@ -6,6 +6,7 @@ Läuft komplett im Browser als PWA auf GitHub Pages, ohne Server und ohne Accoun
 
 ## Funktionen
 
+- **Partie mit Kommentar**: Du spielst eine Eröffnung gegen einen Gegner, der Theoriezüge wählt und danach mit Stockfish weiterspielt (optional mit typischen Klubfehlern und Fallen). Jeder Zug beider Seiten wird bewertet und erklärt: Einstufung nach Gewinnwahrscheinlichkeit, erkannte Motive (hängende Figur, Gabel, Fesselung, Abzug, Matt, f7, Zeitverlust, frühe Dame, Rochaderecht, Schwächungen, Bauernstruktur), Widerlegung und besserer Zug zum Durchklicken, Vergleich mit der Theorie, Bewertungskurve. Optional formuliert Claude daraus einen Trainerkommentar (eigener API-Schlüssel, siehe unten)
 - **Lernpfad**: jede Eröffnung als Weiß und als Schwarz in vier Stufen, die sich nacheinander freischalten: Idee und Plan (lesen plus Quiz), Hauptvariante (Idee lesen, Zug finden), Varianten und Fallen, Prüfung ohne Tipps. Kurze Lektionen, XP und Tagesserie
 - **Übungstypen**: Idee → Zug (die Erklärung ist gegeben, der Zug geschwärzt), Theoriezug finden plus „Warum?“ (Multiple Choice), „Was droht?“ (Figur und Zielfeld antippen, vorberechnet mit Stockfish per Nullzug), „Bestrafe den Fehler“ (14 klassische Fallen, jede Zeile mit Stockfish geprüft), Plan-Fragen. In allen Übungen lassen sich Züge mit ↶ zurücknehmen; für die Wiederholungsplanung zählt nur der erste Versuch. Andere Züge, die laut Stockfish gleich gut sind, werden bei den Fallen akzeptiert
 - **Sandbox**: freies Analysebrett für beide Seiten mit Vor/Zurück, Stockfish live mit drei Varianten und Bewertungsbalken, „Was droht?“, Theorie-Erklärungen solange man im Buch bleibt, FEN laden/kopieren, Übergang zum Spiel gegen Stockfish
@@ -41,6 +42,8 @@ src/core/                   reine Logik ohne DOM, vollständig unit-getestet
   threats.js, sandbox.js    Nullzug-Drohungen, Zugverlauf mit Cursor und Buchstatus
   gamify.js, principle-links.js   Tagesserie, Verweise auf Grundlagen-Kapitel
   describe.js               Züge, Felder und Manöver in Worten
+  motifs.js, commentary.js  Motiv-Erkennung und regelbasierter Zugkommentar
+  opponent.js, llm.js       Gegner (Buch, Fallen, Klubfehler), Claude-Anbindung
   srs.js, progress.js       Spaced Repetition und Speicherung
   engine-client.js          UCI-Client für Stockfish im Web Worker
   evaluation.js             UCI-Parsing, Bewertungstexte
@@ -72,6 +75,10 @@ Die Inhaltstests prüfen unter anderem: Jeder Zug ist legal und kanonisch notier
 1. Neue Datei in `data/lines/`, Knotenformat siehe Kommentar in `data/openings.js`
 2. In `data/openings.js` an der passenden Stelle einhängen (Platzhalter mit `stub: true` ersetzen)
 3. `npm test` und `npm run check:lines`
+
+## Claude-Kommentare und API-Schlüssel
+
+Die Trainerkommentare ruft die App direkt im Browser bei api.anthropic.com ab, mit dem Schlüssel, den der Nutzer in der Ansicht „Partie“ eingibt. Der Schlüssel liegt nur im localStorage des Browsers (`schach.claudeKey`) und ist nie Teil des Repositorys. Der Test `tests/no-secrets.test.js` schlägt fehl, sobald irgendwo im Repository etwas wie ein API-Schlüssel auftaucht. Claude bekommt nur die Stockfish-Fakten und die erkannten Motive und soll ausschließlich daraus formulieren. Bereits erzeugte Kommentare werden lokal zwischengespeichert.
 
 ## Hosting
 

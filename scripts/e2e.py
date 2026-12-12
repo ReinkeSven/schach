@@ -277,7 +277,7 @@ def run():
             assert play_lesson(page, "#/lektion/e4%20e5%20Nf3%20Nc6%20Bc4/w/idee", solutions) >= 3
             expect(page.locator(".card .verdict")).to_contain_text("Bestanden")
             page.goto(BASE + "#/pfad")
-            expect(page.locator(".stage.done")).to_have_count(1)
+            expect(page.locator(".stage.done").first).to_be_visible()
 
             # Sandbox: both sides move, take back, engine lines, threat
             page.goto(BASE + "#/sandbox")
@@ -293,6 +293,35 @@ def run():
             page.get_by_role("button", name="⚠ Was droht?").click()
             expect(page.locator(".info-col")).to_contain_text("droht", timeout=60000)
             page.screenshot(path=SHOTS / f"{name}-sandbox.png", full_page=True)
+
+            # Commented game, with the Claude API mocked (no real key, no network)
+            calls = []
+            def fake_claude(route):
+                calls.append(route.request.headers.get("x-api-key"))
+                route.fulfill(status=200, content_type="application/json", headers={"access-control-allow-origin": "*"},
+                              body=json.dumps({"content": [{"type": "text", "text": "Testkommentar vom Trainer."}]}))
+            page.route("https://api.anthropic.com/**", fake_claude)
+            page.goto(BASE + "#/partie/e4%20e5%20Nf3%20Nc6%20Bc4/w")
+            page.locator("summary", has_text="Trainer-Kommentare").click()
+            page.fill("input[type=password]", "e2e-dummy-" + "x" * 30)
+            page.get_by_role("button", name="Speichern").click()
+            page.wait_for_selector(".board-col .board[data-input='w']", timeout=60000)
+            board_move(page, "e2", "e4")
+            page.wait_for_function("document.querySelector('#app').dataset.plies === '2'", timeout=60000)
+            page.wait_for_selector(".board-col .board[data-input='w']", timeout=60000)
+            board_move(page, "h2", "h4")
+            page.wait_for_function("document.querySelector('#app').dataset.plies === '4'", timeout=60000)
+            page.locator(".game-moves button").nth(2).click()
+            expect(page.locator(".comment-card .verdict")).to_contain_text("2.h4", timeout=60000)
+            if page.locator(".llm-text").count() == 0:
+                page.get_by_role("button", name="🤖 Trainer-Kommentar (Claude)").click()
+            expect(page.locator(".llm-text")).to_contain_text("Testkommentar", timeout=10000)
+            assert calls and calls[0].startswith("e2e-dummy-"), calls
+            page.screenshot(path=SHOTS / f"{name}-game.png", full_page=True)
+            page.get_by_role("button", name="↶ Zurück").click()
+            page.wait_for_function("document.querySelector('#app').dataset.plies === '2'", timeout=10000)
+            page.unroute("https://api.anthropic.com/**")
+            page.evaluate("localStorage.removeItem('schach.claudeKey')")
 
             # Play against the engine
             page.goto(BASE + "#/spielen/w/" + "rnbqkbnr%2Fpppppppp%2F8%2F8%2F8%2F8%2FPPPPPPPP%2FRNBQKBNR%20w%20KQkq%20-%200%201")

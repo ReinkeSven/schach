@@ -19,6 +19,7 @@ import { statsView } from './views/stats.js';
 import { pathView } from './views/path.js';
 import { lessonView } from './views/lesson.js';
 import { sandboxView } from './views/sandbox.js';
+import { gameView } from './views/game.js';
 import traps from '../../data/traps.js';
 import quiz from '../../data/quiz.js';
 import threats from '../../data/generated/threats.js';
@@ -61,6 +62,7 @@ const VIEWS = {
   path: pathView,
   lesson: lessonView,
   sandbox: sandboxView,
+  game: gameView,
 };
 
 const app = document.getElementById('app');
