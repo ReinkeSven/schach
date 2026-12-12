@@ -3,7 +3,8 @@
 // as the moves follow the opening tree the explanations are shown.
 import { h, setChildren } from '../dom.js';
 import { createBoard } from '../board.js';
-import { createPreview, revealBoard } from '../preview.js';
+import { createPreview } from '../preview.js';
+import { createChipHandlers } from '../chip-handlers.js';
 import { richParagraphs } from '../richtext.js';
 import { moveTitle, legend, sideName } from '../components.js';
 import { createHistory, pushMove, goTo, currentFen, lastMove, bookStatus } from '../../core/sandbox.js';
@@ -81,10 +82,7 @@ export function sandboxView(root, ctx, params) {
     onStart: () => { board.disableInput(); controls.hidden = true; },
     onExit: () => { controls.hidden = false; update(); },
   });
-  const handlers = {
-    shapes: (s) => { revealBoard(boardEl); board.flash(s); },
-    line: (l) => { revealBoard(boardEl); preview.play(l); },
-  };
+  const handlers = createChipHandlers({ board, boardEl, preview, orientation: () => board.orientation() });
 
   function nav(n) {
     preview.exit();
@@ -275,7 +273,7 @@ export function sandboxView(root, ctx, params) {
       ),
       t?.pending ? h('p', { class: 'muted' }, 'Stockfish sucht die Drohung', h('span', { class: 'spinner' })) : null,
       t?.text ? h('p', {}, t.text) : null,
-      t?.line ? h('div', { class: 'row' }, h('button', { onclick: () => handlers.line(t.line) }, `▶ Drohung vorspielen: ${t.line.raw}`)) : null,
+      t?.line ? h('div', { class: 'row' }, h('button', { onclick: (e) => handlers.line(t.line, e.currentTarget) }, `▶ Drohung vorspielen: ${t.line.raw}`)) : null,
     );
   }
 

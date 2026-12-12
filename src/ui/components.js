@@ -7,6 +7,7 @@ import { firstSentence } from '../core/text.js';
 import { segmentsFor } from '../core/annotations.js';
 import { richParagraphs } from './richtext.js';
 import { principlesFor } from '../core/principle-links.js';
+import { planDiagram } from './plan-diagram.js';
 
 const PRINCIPLE_LABEL = {
   zentrum: 'Zentrum', entwicklung: 'Entwicklung', koenigssicherheit: 'Königssicherheit', f7: 'Schwachpunkt f7',
@@ -63,10 +64,18 @@ export function explanationCard(index, id, { showOpeningActions = true, handlers
     card.append(h('p', { class: 'notice' }, 'Diese Eröffnung ist bisher nur kurz vorgestellt und wird in einer späteren Ausbaustufe ausführlich behandelt.'));
   }
   if (node.opening) {
+    const deepText = (t) => (handlers ? richParagraphs(t, (p) => segmentsFor(index, id, p, { deep: true }), handlers) : paragraphs(t));
+    const plans = h('details', { class: 'plan' }, h('summary', {}, 'Typische Pläne im Mittelspiel'));
+    plans.addEventListener('toggle', () => {
+      if (plans.open && !plans.dataset.filled) {
+        plans.dataset.filled = '1';
+        plans.append(planDiagram(index, id) ?? '', h('details', { class: 'plan' }, h('summary', {}, 'Ausführlich als Text'), deepText(node.plan)));
+      }
+    });
     card.append(
       h('h3', { class: 'section-title' }, 'Worum geht es?'),
-      ...text(node.summary),
-      h('details', { class: 'plan' }, h('summary', {}, 'Typische Pläne im Mittelspiel'), text(node.plan)),
+      ...deepText(node.summary),
+      plans,
     );
     if (showOpeningActions) {
       card.append(h('div', { class: 'row' },

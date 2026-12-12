@@ -1,6 +1,7 @@
 import { h, setChildren } from '../dom.js';
 import { createBoard } from '../board.js';
 import { createPreview } from '../preview.js';
+import { createChipHandlers } from '../chip-handlers.js';
 import { richInline } from '../richtext.js';
 import { href } from '../../core/router.js';
 import { segmentsForPosition, parseDraw } from '../../core/annotations.js';
@@ -18,10 +19,7 @@ function chapterSection(ch, instances) {
   const shapes = (ch.draw ?? []).map(parseDraw);
   let board;
   let preview;
-  const handlers = {
-    shapes: (s) => board.flash(s),
-    line: (line) => preview.play(line),
-  };
+  const handlers = {}; // filled once the board exists (chips read it when tapped)
   setChildren(el,
     h('div', {}, h('h2', {}, ch.title), ch.paragraphs.map((p) => h('p', {}, richInline(segmentsForPosition(ch.fen, p), handlers)))),
     h('div', {}, boardEl, bar),
@@ -34,6 +32,7 @@ function chapterSection(ch, instances) {
       bar,
       onExit: () => { board.setFen(ch.fen, false); board.showLastMove(null); board.setShapes(shapes); },
     });
+    Object.assign(handlers, createChipHandlers({ board, boardEl, preview }));
     instances.push({ board, preview });
   });
   return el;

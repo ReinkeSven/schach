@@ -184,17 +184,36 @@ def run():
             expect(page.locator(".explain")).not_to_contain_text("[object")
             page.wait_for_timeout(500)
             page.screenshot(path=SHOTS / f"{name}-learn.png", full_page=True)
-            # tappable square: highlights it on the board
-            page.locator(".explain .chip.sq", has_text="f7").first.click()
-            expect(page.locator(".board-col .mk-flash")).to_have_count(1)
-            # tappable move sequence: preview on the board, then back
-            page.locator(".explain .chip.ln").first.click()
-            expect(page.locator(".preview-bar")).to_be_visible()
-            page.wait_for_timeout(1500)
-            page.screenshot(path=SHOTS / f"{name}-preview.png")
-            page.get_by_role("button", name="✕ Zurück zur Stellung").click()
-            expect(page.locator(".preview-bar")).to_be_hidden()
-            expect(page.locator(".status")).to_have_text("Schwarz ist am Zug")
+            if name == "desktop":
+                # tappable square: highlights it on the main board
+                page.locator(".explain .chip.sq", has_text="f7").first.click()
+                expect(page.locator(".board-col .mk-flash")).to_have_count(1)
+                # tappable move sequence: preview on the board, then back
+                page.locator(".explain .chip.ln").first.click()
+                expect(page.locator(".board-col .preview-bar")).to_be_visible()
+                page.wait_for_timeout(1500)
+                page.screenshot(path=SHOTS / f"{name}-preview.png")
+                page.get_by_role("button", name="✕ Zurück zur Stellung").click()
+                expect(page.locator(".board-col .preview-bar")).to_be_hidden()
+                expect(page.locator(".status")).to_have_text("Schwarz ist am Zug")
+            else:
+                # phones: a mini board opens right below the paragraph, with the move in words
+                page.locator(".explain .chip.sq", has_text="f7").first.click()
+                expect(page.locator(".inline-board .inline-caption")).to_contain_text("Feld f7")
+                page.locator(".explain .chip.ln").first.click()
+                expect(page.locator(".inline-board")).to_have_count(1)
+                expect(page.locator(".inline-board .inline-caption")).to_contain_text("zieht", timeout=5000)
+                page.screenshot(path=SHOTS / f"{name}-inline.png", full_page=True)
+                page.get_by_role("button", name="Schließen").click()
+                expect(page.locator(".inline-board")).to_have_count(0)
+
+            # Plan diagram in the opening card
+            page.goto(BASE + "#/entdecken/e4%20e5%20Nf3%20Nc6%20Bb5")
+            page.locator("summary", has_text="Typische Pläne").click()
+            expect(page.locator(".plan-diagram .plan-board svg")).to_be_visible()
+            page.locator(".plan-tabs button", has_text="Tschigorin").click()
+            expect(page.locator(".plan-text h4")).to_have_text("Tschigorin: …Sa5 und …c5")
+            page.screenshot(path=SHOTS / f"{name}-plans.png", full_page=True)
 
             # Training as White in the Italian
             page.goto(BASE + "#/training/e4%20e5%20Nf3%20Nc6%20Bc4/w")

@@ -1,9 +1,11 @@
 // One lesson of the learning path: optional reading, then a sequence of exercises.
 import { h, setChildren } from '../dom.js';
 import { createBoard } from '../board.js';
-import { createPreview, revealBoard } from '../preview.js';
+import { createPreview } from '../preview.js';
+import { createChipHandlers } from '../chip-handlers.js';
 import { richParagraphs } from '../richtext.js';
 import { legend, sideName } from '../components.js';
+import { planDiagram } from '../plan-diagram.js';
 import { createExercisePlayer } from '../exercise-player.js';
 import { STAGES, buildLesson, lessonScore } from '../../core/lesson.js';
 import { segmentsFor } from '../../core/annotations.js';
@@ -45,10 +47,7 @@ export function lessonView(root, ctx, { id: openingId, color, stage }) {
     onExit: () => { controls.hidden = false; restoreBoard(); },
   });
   let restoreBoard = () => {};
-  const handlers = {
-    shapes: (s) => { revealBoard(boardEl); board.flash(s); },
-    line: (l) => { revealBoard(boardEl); preview.play(l); },
-  };
+  const handlers = createChipHandlers({ board, boardEl, preview, orientation: () => board.orientation() });
   const player = createExercisePlayer({
     ctx, board, preview, handlers, card, controls, status,
     noHints: Boolean(stageDef.noHints),
@@ -70,11 +69,14 @@ export function lessonView(root, ctx, { id: openingId, color, stage }) {
     header();
     board.setFen(index.fen(openingId), false);
     restoreBoard = () => board.setFen(index.fen(openingId), false);
-    const text = (t) => richParagraphs(t, (p) => segmentsFor(index, openingId, p), handlers);
+    const text = (t) => richParagraphs(t, (p) => segmentsFor(index, openingId, p, { deep: true }), handlers);
     const body = [h('h2', {}, stageDef.title), h('p', {}, stageDef.text)];
     if (stage === 'idee') {
       body.push(h('h3', { class: 'section-title' }, `Worum geht es in der ${opening.name}?`), ...text(opening.summary),
-        h('h3', { class: 'section-title' }, 'Typische Pläne'), ...text(opening.plan));
+        h('h3', { class: 'section-title' }, 'Typische Pläne'),
+        h('p', { class: 'muted small' }, 'Das Diagramm zeigt eine typische Stellung. Tippe die Pläne an, um ihre Pfeile zu sehen.'),
+        planDiagram(index, openingId, { color }) ?? '',
+        h('details', { class: 'plan' }, h('summary', {}, 'Alle Pläne ausführlich als Text'), ...text(opening.plan)));
     } else if (stage === 'haupt') {
       body.push(h('p', { class: 'muted' }, 'Tipp: Geh die Hauptvariante vorher einmal im Lernmodus durch.'),
         h('div', { class: 'row' }, h('a', { class: 'btn', href: href('learn', { id: openingId }) }, '📖 Hauptvariante ansehen')));

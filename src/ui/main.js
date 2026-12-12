@@ -6,6 +6,8 @@ import { createProgressStore, memoryStorage } from '../core/progress.js';
 import { createEngineClient } from '../core/engine-client.js';
 import { userPositions } from '../core/trainer.js';
 import { ENGINE_URL } from './config.js';
+import { closeInline } from './inline-board.js';
+import { closePlanDiagrams } from './plan-diagram.js';
 import tree from '../../data/openings.js';
 import { homeView } from './views/home.js';
 import { principlesView } from './views/principles.js';
@@ -67,6 +69,8 @@ let cleanup = () => {};
 function route() {
   const { name, params } = parseRoute(location.hash);
   cleanup();
+  closeInline();
+  closePlanDiagrams();
   window.scrollTo(0, 0);
   cleanup = VIEWS[name](app, ctx, params) ?? (() => {});
   document.querySelectorAll('.nav a').forEach((a) => {

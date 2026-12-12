@@ -1,10 +1,12 @@
 // Training: the user plays one side of an opening, the app answers with book moves.
 import { h, setChildren } from '../dom.js';
 import { createBoard } from '../board.js';
-import { createPreview, revealBoard } from '../preview.js';
+import { createPreview } from '../preview.js';
+import { createChipHandlers } from '../chip-handlers.js';
 import { richParagraphs } from '../richtext.js';
 import { shapesFor, segmentsFor } from '../../core/annotations.js';
 import { moveTitle, sideName, moveListText, legend, moveList } from '../components.js';
+import { planDiagram } from '../plan-diagram.js';
 import { createSession, phase, submitUserMove, chooseOpponentMove, applyMove, acceptedMoves, undoUserMove, canUndo } from '../../core/trainer.js';
 import { ROOT_ID } from '../../core/tree.js';
 import { classifyLoss, scoreToCp } from '../../core/evaluation.js';
@@ -65,10 +67,7 @@ export function trainView(root, ctx, { id: openingId, color }) {
     onStart: () => { clearTimeout(timer); board.disableInput(); controls.hidden = true; status.textContent = ''; },
     onExit: () => { controls.hidden = false; advance(); },
   });
-  const handlers = {
-    shapes: (shapes) => { revealBoard(boardEl); board.flash(shapes); },
-    line: (line) => { revealBoard(boardEl); preview.play(line); },
-  };
+  const handlers = createChipHandlers({ board, boardEl, preview, orientation: () => board.orientation() });
 
   function restart() {
     preview.exit();
@@ -298,7 +297,9 @@ export function trainView(root, ctx, { id: openingId, color }) {
       h('div', { class: 'verdict' }, session.mistakes === 0 ? 'Linie fehlerfrei geschafft!' : `Linie geschafft (${session.mistakes} Fehler)`),
       h('p', {}, `Fortschritt in dieser Eröffnung: ${stats.seen} von ${stats.total} Stellungen gesehen, ${stats.mastered} gefestigt, ${stats.due} fällig.`),
       h('details', { class: 'plan' }, h('summary', {}, 'Wie geht es im Mittelspiel weiter?'),
-        richParagraphs(opening.plan, (p) => segmentsFor(index, openingId, p), handlers)),
+        planDiagram(index, openingId, { color }) ?? '',
+        h('details', { class: 'plan' }, h('summary', {}, 'Ausführlich als Text'),
+          richParagraphs(opening.plan, (p) => segmentsFor(index, openingId, p, { deep: true }), handlers))),
       h('div', { class: 'row' },
         h('button', { class: 'primary', onclick: restart }, '↻ Nächste Linie'),
         h('a', { class: 'btn', href: href('play', { color, fen: index.fen(session.nodeId) }) }, '♟ Gegen Stockfish weiterspielen'),

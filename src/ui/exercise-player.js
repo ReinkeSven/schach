@@ -417,7 +417,7 @@ export function createExercisePlayer({ ctx, board, preview, handlers, card, cont
       const answer = index.children(ex.positionId)[0];
       parts.push(
         h('p', {}, `Wenn du nichts tust, folgt ${line.raw}. Laut Stockfish brächte das ${sideName(ex.opponent)} etwa ${pawns} Bauerneinheiten ein.`),
-        h('div', { class: 'row' }, h('button', { onclick: () => handlers.line(line) }, '▶ Drohung vorspielen')),
+        h('div', { class: 'row' }, h('button', { onclick: (e) => handlers.line(line, e.currentTarget) }, '▶ Drohung vorspielen')),
       );
       if (answer) {
         parts.push(h('p', {}, h('b', {}, `Die Theorie antwortet mit ${moveTitle(index, answer)}: `),
@@ -427,7 +427,7 @@ export function createExercisePlayer({ ctx, board, preview, handlers, card, cont
       const line = lineFrom(ex.fen, ex.trap.line);
       parts.push(
         ex.trap.text.split(/\n\s*\n/).map((p) => h('p', {}, richInline(segmentsForPosition(ex.fen, p), handlers))),
-        h('div', { class: 'row' }, h('button', { onclick: () => handlers.line(line) }, `▶ Lösung ansehen: ${line.raw}`)),
+        h('div', { class: 'row' }, h('button', { onclick: (e) => handlers.line(line, e.currentTarget) }, `▶ Lösung ansehen: ${line.raw}`)),
         principleChips(ex.trap.text, { newTab: true }),
       );
     } else if (ex.type === 'quiz') {

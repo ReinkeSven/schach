@@ -2,7 +2,8 @@
 // In learn mode (focusId set) "Weiter" follows the path to the opening and then its main line.
 import { h, setChildren } from '../dom.js';
 import { createBoard } from '../board.js';
-import { createPreview, revealBoard } from '../preview.js';
+import { createPreview } from '../preview.js';
+import { createChipHandlers } from '../chip-handlers.js';
 import { richParagraphs } from '../richtext.js';
 import { moveList, explanationCard, continuations, moveTitle, legend } from '../components.js';
 import { ROOT_ID } from '../../core/tree.js';
@@ -52,10 +53,7 @@ export function exploreView(root, ctx, { id: startId = ROOT_ID, focusId = null }
     onStart: () => { board.disableInput(); controls.hidden = true; status.textContent = ''; },
     onExit: () => { controls.hidden = false; render(); },
   });
-  const handlers = {
-    shapes: (shapes) => { revealBoard(boardEl); board.flash(shapes); },
-    line: (line) => { revealBoard(boardEl); preview.play(line); },
-  };
+  const handlers = createChipHandlers({ board, boardEl, preview, orientation: () => board.orientation() });
 
   function nextId() {
     if (focusId && !index.isWithin(id, focusId) && index.isWithin(focusId, id)) {
@@ -118,7 +116,7 @@ export function exploreView(root, ctx, { id: startId = ROOT_ID, focusId = null }
       if (id === ROOT_ID) {
         parts.push(h('div', { class: 'card' },
           h('h2', {}, fNode.name),
-          richParagraphs(fNode.summary, (p) => segmentsFor(index, focusId, p), handlers),
+          richParagraphs(fNode.summary, (p) => segmentsFor(index, focusId, p, { deep: true }), handlers),
           h('p', { class: 'muted small' }, 'Gehe mit "Weiter" Zug für Zug durch die Hauptvariante und lies zu jedem Zug die Erklärung. Hervorgehobene Felder und Züge im Text kannst du antippen: Sie werden auf dem Brett gezeigt bzw. vorgespielt.'),
         ));
       }

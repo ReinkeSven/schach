@@ -12,25 +12,27 @@ export function richParagraphs(text, segmentsOf, handlers) {
 }
 
 export function richInline(segments, handlers) {
+  // New handlers expose chip(segment, element); old ones shapes()/line().
+  const tap = (s, fallback) => (e) => (handlers.chip ? handlers.chip(s, e.currentTarget) : fallback());
   return segments.map((s) => {
     switch (s.type) {
       case 'square':
         return h('button', {
           class: 'chip sq', type: 'button', title: `Feld ${s.square} auf dem Brett zeigen`,
-          onclick: () => handlers.shapes([{ type: 'flash', square: s.square }]),
+          onclick: tap(s, () => handlers.shapes([{ type: 'flash', square: s.square }])),
         }, s.raw);
       case 'path': {
         const arrows = s.squares.slice(1).map((to, i) => ({ type: 'arrow', from: s.squares[i], to, color: PATH_COLOR }));
         return h('button', {
           class: 'chip path', type: 'button', title: 'Manöver auf dem Brett zeigen',
-          onclick: () => handlers.shapes([...arrows, { type: 'flash', square: s.squares.at(-1) }]),
+          onclick: tap(s, () => handlers.shapes([...arrows, { type: 'flash', square: s.squares.at(-1) }])),
         }, s.raw);
       }
       case 'line':
         return h('button', {
-          class: `chip ln${s.idea ? ' idea' : ''}`, type: 'button',
+          class: `chip ln${s.idea ? ' idea' : ''}${s.pawnMove ? ' pawn' : ''}`, type: 'button',
           title: s.idea ? 'Idee auf dem Brett zeigen' : 'Zugfolge auf dem Brett vorspielen',
-          onclick: () => handlers.line(s),
+          onclick: tap(s, () => handlers.line(s)),
         }, h('span', { class: 'play', 'aria-hidden': 'true' }, '▶'), s.raw);
       default:
         return s.text;
